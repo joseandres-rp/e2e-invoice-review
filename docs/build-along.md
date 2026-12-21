@@ -48,4 +48,49 @@ cp frontend/.env.example frontend/.env
 - [ ] `./scripts/dev.sh --check` reports that Invoice Review is ready to start.
 - [ ] The health endpoint and starter screen load locally.
 
+## Slice: invoice and receipt schemas
+
+### Outcome
+
+Document Intelligence results are mapped into the app's own Pydantic models, `Invoice` and `Receipt`, instead of Azure's `AnalyzeResult`.
+
+### Why
+
+The rest of the backend (validation, merge, review UI) should never depend on Azure SDK types. Every extracted field keeps its value, confidence, and source text, so later slices can warn on confidence below 0.80 and show provenance.
+
+### Important locations
+
+- `backend/app/config.py`: settings, read from `backend/.env`
+- `backend/app/schemas/common.py`: shared models `ExtractedField[T]`, `Money`, `Address`, `TaxDetail`
+- `backend/app/schemas/common_mapping.py`: shared readers that turn Azure fields into those types
+- `backend/app/schemas/invoice/model.py` and `mapping.py`: the `Invoice` model and its `to_invoice()` mapping
+- `backend/app/schemas/receipt/model.py` and `mapping.py`: the `Receipt` model and its `to_receipt()` mapping
+- `backend/app/services/azure_document_intelligence.py`: calls Azure; `analyze_invoice()` and `analyze_receipt()` return the schemas
+- `playground/map_samples.py`: the mapping experiment
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync ruff check app ../playground
+uv run --locked --no-sync ruff format --check app ../playground
+cd ..
+uv run --project backend --locked --no-sync python playground/analyze_sample_invoice.py
+uv run --project backend --locked --no-sync python playground/map_samples.py
+```
+
+`map_samples.py` makes 5 live Azure analyze calls on fictional samples: an English, German, scanned French, and two-page invoice, plus the Dutch fuel receipt.
+
+### What you should observe
+
+- `analyze_sample_invoice.py` prints the mapped `Invoice` as JSON.
+- `map_samples.py` prints one table per document comparing manifest values with extracted values and confidence. All invoice fields match; vendor names on some layouts have confidence below 0.80.
+- The receipt is typed `Fuel&Energy.Gas`. Its merchant name comes back as printed (`NORTH SEA FUEL B.V.`), so it does not match the manifest's casing. Normalization is left for later.
+
+### Checkpoint
+
+- [ ] Backend lint and format checks pass.
+- [ ] Both playground scripts run against the configured Azure resource.
+- [ ] Azure SDK types are imported only by the service and the mapping files; the model files stay plain Pydantic.
+
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).
