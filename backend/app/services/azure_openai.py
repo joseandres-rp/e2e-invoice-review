@@ -1,9 +1,8 @@
-"""Azure OpenAI service.
+"""Azure OpenAI service: owns the connection that prompts and pipelines call through."""
 
-Callers get plain text; OpenAI SDK types stay in this file.
-"""
-
-from openai import OpenAI
+from pydantic_ai import Agent
+from pydantic_ai.models.openai import OpenAIResponsesModel
+from pydantic_ai.providers.azure import AzureProvider
 
 from app.config import Settings, get_settings
 
@@ -11,14 +10,14 @@ from app.config import Settings, get_settings
 class OpenAIService:
     def __init__(self, settings: Settings | None = None) -> None:
         resolved_settings = settings or get_settings()
-        self._deployment = resolved_settings.azure_openai_deployment
-        self._client = OpenAI(
-            base_url=resolved_settings.azure_openai_endpoint,
-            api_key=resolved_settings.azure_openai_api_key,
+        self.model = OpenAIResponsesModel(
+            resolved_settings.azure_openai_deployment,
+            provider=AzureProvider(
+                azure_endpoint=resolved_settings.azure_openai_endpoint,
+                api_key=resolved_settings.azure_openai_api_key,
+            ),
         )
 
-    def generate_text(self, prompt: str) -> str:
-        response = self._client.responses.create(model=self._deployment, input=prompt)
-        if not response.output_text:
-            raise ValueError(f"{self._deployment} returned no text (status: {response.status})")
-        return response.output_text
+    async def create_response(self, prompt: str) -> str:
+        result = await Agent(self.model).run(prompt)
+        return result.output

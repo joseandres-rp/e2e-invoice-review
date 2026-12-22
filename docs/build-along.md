@@ -97,34 +97,113 @@ uv run --project backend --locked --no-sync python playground/map_samples.py
 
 ### Outcome
 
-`OpenAIService` sends a prompt to the configured Azure OpenAI deployment through the Responses API and returns plain text.
+`OpenAIService` connects to the configured Azure OpenAI deployment through the Responses API. `create_response()` returns plain text, and pipelines use its `model`.
 
 ### Why
 
-Document review, GL suggestions, and correction emails all need the model. One service keeps the client setup and OpenAI SDK types in a single file, the same shape as the Document Intelligence service.
+Document review, GL suggestions, and correction emails all need the model. One service keeps the connection setup in a single file; each task gets its own pipeline.
 
 ### Important locations
 
 - `backend/app/config.py`: now also requires `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT`, and `AZURE_OPENAI_API_KEY` in `backend/.env`
-- `backend/app/services/azure_openai.py`: `OpenAIService.generate_text()`
+- `backend/app/services/azure_openai.py`: `OpenAIService`, with `model` and `create_response()`
+- `playground/generate_sample_response.py`: sends one sample prompt through the service
 
 ### Commands
 
 ```bash
 cd backend
-uv run --locked --no-sync ruff check app
-uv run --locked --no-sync python -c "from app.services.azure_openai import OpenAIService; print(OpenAIService().generate_text('What is the capital of France?'))"
+uv run --locked --no-sync ruff check app ../playground
+cd ..
+uv run --project backend --locked --no-sync python playground/generate_sample_response.py
 ```
 
 The last command makes one live Azure OpenAI call.
 
 ### What you should observe
 
-- The command prints a short answer naming Paris.
+- `generate_sample_response.py` prints a short answer naming Paris.
 
 ### Checkpoint
 
 - [ ] Backend lint passes.
 - [ ] The live call returns text.
+
+## Slice: document classification
+
+### Outcome
+
+The classification pipeline takes a PDF, PNG, or JPEG and returns `invoice`, `receipt`, or `other`, with a short reason.
+
+### Why
+
+Document Intelligence has separate invoice and receipt models and no prebuilt classifier, so the app must know the document type before extraction. Azure OpenAI can decide this without training data. `docs/improvements.md` records when a trained classifier would be a better choice.
+
+The pipeline is a Pydantic AI `Agent` with `NativeOutput`, so Azure OpenAI must answer in the strict JSON schema of a Pydantic model. `pydantic-ai-slim[openai]==2.31.1` earns its place by handling file input, strict schemas, and validation that each pipeline would otherwise repeat.
+
+The OpenAI calls are async: use them with `await` in `async def` handlers. Sharing one service between threads through `run_sync` hangs. Document Intelligence stays synchronous, so run it with `asyncio.to_thread()` when both are used in one async handler.
+
+### Important locations
+
+- `backend/app/pipelines/document_classification.py`: instructions, output model, agent, and `classify_document()`
+- `backend/app/services/azure_openai.py`: only the connection to Azure OpenAI
+- `playground/classify_samples.py`: classifies the whole corpus and compares it with the manifest
+- `docs/improvements.md`: ideas for later
+
+### Commands
+
+```bash
+cd backend
+uv sync --locked
+uv run --locked --no-sync ruff check app ../playground
+cd ..
+uv run --project backend --locked --no-sync python playground/classify_samples.py
+```
+
+`classify_samples.py` makes 13 live Azure OpenAI calls on fictional samples.
+
+### What you should observe
+
+- The script ends with `13/13 correct`. With only one receipt in the corpus, this is weak evidence for receipts.
+
+### Checkpoint
+
+- [ ] Backend lint passes.
+- [ ] Every sample gets its manifest document type.
+
+## Slice: classify, then extract
+
+### Outcome
+
+`process_document()` classifies a file and runs the matching Document Intelligence model. It returns the classification with an `Invoice`, a `Receipt`, or `None` for anything else.
+
+### Why
+
+The rest of the app can hand over any uploaded file without knowing its type. Documents that are neither invoices nor receipts stop here, so they cost no extraction call and can go to a person.
+
+### Important locations
+
+- `backend/app/pipelines/document_processing.py`: `process_document()` and `ProcessedDocument`
+- `playground/process_samples.py`: runs four samples end to end
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync ruff check app ../playground
+cd ..
+uv run --project backend --locked --no-sync python playground/process_samples.py
+```
+
+`process_samples.py` makes 4 Azure OpenAI calls and 4 Document Intelligence calls on fictional samples.
+
+### What you should observe
+
+- Three samples print invoice details and the fuel receipt prints receipt details.
+
+### Checkpoint
+
+- [ ] Backend lint passes.
+- [ ] Each sample is extracted with the model that matches its type.
 
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).
