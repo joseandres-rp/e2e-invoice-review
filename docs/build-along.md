@@ -93,4 +93,38 @@ uv run --project backend --locked --no-sync python playground/map_samples.py
 - [ ] Both playground scripts run against the configured Azure resource.
 - [ ] Azure SDK types are imported only by the service and the mapping files; the model files stay plain Pydantic.
 
+## Slice: Azure OpenAI service
+
+### Outcome
+
+`OpenAIService` sends a prompt to the configured Azure OpenAI deployment through the Responses API and returns plain text.
+
+### Why
+
+Document review, GL suggestions, and correction emails all need the model. One service keeps the client setup and OpenAI SDK types in a single file, the same shape as the Document Intelligence service.
+
+### Important locations
+
+- `backend/app/config.py`: now also requires `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT`, and `AZURE_OPENAI_API_KEY` in `backend/.env`
+- `backend/app/services/azure_openai.py`: `OpenAIService.generate_text()`
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync ruff check app
+uv run --locked --no-sync python -c "from app.services.azure_openai import OpenAIService; print(OpenAIService().generate_text('What is the capital of France?'))"
+```
+
+The last command makes one live Azure OpenAI call.
+
+### What you should observe
+
+- The command prints a short answer naming Paris.
+
+### Checkpoint
+
+- [ ] Backend lint passes.
+- [ ] The live call returns text.
+
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).
