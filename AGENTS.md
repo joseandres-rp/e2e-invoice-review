@@ -26,7 +26,7 @@ Read `docs/client-brief.md`, `docs/architecture.md`, and `docs/build-along.md` b
 
 ## Dependencies
 
-- Never add a dependency without asking Dave first.
+- Never add a dependency without asking first.
 - Every dependency must earn its place. If only a small function is needed, propose implementing that function locally instead.
 - Never run `uv add`, `pip install`, or `pnpm add` without explicit approval.
 - When proposing a package, give the exact pinned version and one sentence explaining why it is better than local code.
@@ -39,7 +39,8 @@ Read `docs/client-brief.md`, `docs/architecture.md`, and `docs/build-along.md` b
 
 ## Teaching guide
 
-Update `docs/build-along.md` in the same commit as every working slice. Include the outcome, why, exact commands, observable result, and checkpoint.
+- Update `docs/build-along.md` in the same commit as every working slice. Include the outcome, why, exact commands, observable result, and checkpoint.
+- Update `docs/improvements.md` in the same commit as every working slice. Include the suggestion and why it's better from a portfolio (to showcase in GitHub to recruiters) and best practices point of view. 
 
 ## Verification policy
 
