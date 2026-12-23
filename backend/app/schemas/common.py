@@ -1,10 +1,17 @@
 from decimal import Decimal
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
 
 class Schema(BaseModel):
     model_config = ConfigDict(frozen=True)
+
+
+class DocumentType(StrEnum):
+    INVOICE = "invoice"
+    RECEIPT = "receipt"
+    OTHER = "other"
 
 
 class ExtractedField[T](Schema):

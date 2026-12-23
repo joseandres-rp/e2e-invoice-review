@@ -36,3 +36,19 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Best practice:** results quoted in the docs should be reproducible by anyone who clones the repository.
 - **Portfolio value:** recruiters can see how accuracy was measured, which is stronger evidence than a claim in the README.
 - **Worth doing when:** the repository is shared or made public.
+
+## Add the remaining Northstar policy rules
+
+- **Now:** the `validate` step checks VAT ID format and totals only. Samples 05, 07, 09, and 10 have a missing VAT ID, the wrong customer, a missing purchase order, and a duplicate, and none of these is reported as a problem yet.
+- **Improvement:** add the other rules from the client brief to `backend/app/invoices/validation.py`. Ignore spaces when comparing VAT IDs: sample 09 is extracted as `NL 123456782B90`.
+- **Best practice:** business policy stays in plain, deterministic code that is separate from what the models extract.
+- **Portfolio value:** every issue code in the sample manifest would be covered, which shows a complete business requirement.
+- **Worth doing when:** documents can be approved or rejected. Duplicate detection also needs the database.
+
+## Fill missing fields with a second extraction
+
+- **Now:** a value that Document Intelligence misses stays empty. It did not return the purchase order printed on sample 05 or any line items from the scanned sample 11, and `prebuilt-receipt` has no field for a merchant VAT ID.
+- **Improvement:** add a pipeline step where Azure OpenAI reads the same file and fills only the missing fields, marking where each value came from.
+- **Best practice:** keep one primary source, never overwrite its values silently, and show provenance.
+- **Portfolio value:** shows how to combine two AI services with measurable gains on known gaps.
+- **Worth doing when:** the review screen can show the source of each value. The client brief already asks for this.

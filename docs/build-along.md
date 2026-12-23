@@ -171,20 +171,32 @@ uv run --project backend --locked --no-sync python playground/classify_samples.p
 - [ ] Backend lint passes.
 - [ ] Every sample gets its manifest document type.
 
-## Slice: classify, then extract
+## Slice: chained document pipeline
 
 ### Outcome
 
-`process_document()` classifies a file and runs the matching Document Intelligence model. It returns the classification with an `Invoice`, a `Receipt`, or `None` for anything else.
+One call takes a file through four steps: classify, extract, normalize, and validate. Invoices and receipts both end as a `FinancialDocument` with a list of check results.
+
+```python
+DOCUMENT_PIPELINE = Pipeline(classify, extract, normalize, validate)
+```
 
 ### Why
 
-The rest of the app can hand over any uploaded file without knowing its type. Documents that are neither invoices nor receipts stop here, so they cost no extraction call and can go to a person.
+Each step is a small async function that takes the state and returns an updated copy, so steps are easy to read, add, and reorder. The flow is a straight line, so a short local class is enough and no graph library is needed.
+
+- **classify** decides the type. Anything that is not an invoice or a receipt stops here and costs no extraction call.
+- **extract** calls `prebuilt-invoice` or `prebuilt-receipt` and fills the `Invoice` or `Receipt` model, with confidence and source text.
+- **normalize** copies the values into one shared shape, so later code does not need to know the document type. Nothing is guessed.
+- **validate** checks EU VAT ID format and checksum offline, and that subtotal plus VAT equals the total within EUR 0.01. A value that was not extracted gives `not_checked`, never `passed`. A valid VAT ID is not proof of registration.
 
 ### Important locations
 
-- `backend/app/pipelines/document_processing.py`: `process_document()` and `ProcessedDocument`
-- `playground/process_samples.py`: runs four samples end to end
+- `backend/app/pipelines/pipeline.py`: the reusable `Pipeline` class
+- `backend/app/pipelines/document_processing.py`: the four steps and `process_document()`
+- `backend/app/schemas/financial_document/`: the shared model and its mappings
+- `backend/app/invoices/validation.py`: the pure validation rules
+- `playground/process_samples.py`: runs the corpus and compares it with the manifest
 
 ### Commands
 
@@ -195,15 +207,18 @@ cd ..
 uv run --project backend --locked --no-sync python playground/process_samples.py
 ```
 
-`process_samples.py` makes 4 Azure OpenAI calls and 4 Document Intelligence calls on fictional samples.
+`process_samples.py` makes 13 Azure OpenAI calls and 13 Document Intelligence calls on fictional samples.
 
 ### What you should observe
 
-- Three samples print invoice details and the fuel receipt prints receipt details.
+- Sample 06 fails the vendor VAT ID check and sample 08 fails the total check. No other check fails.
+- Sample 05 and the receipt have no vendor VAT ID, so that check is `not_checked`.
+- Three values differ from the manifest: the purchase order in sample 05 is not extracted, the vendor VAT ID in sample 09 contains a space, and the receipt's merchant name is in capitals.
 
 ### Checkpoint
 
 - [ ] Backend lint passes.
-- [ ] Each sample is extracted with the model that matches its type.
+- [ ] All 13 samples reach a `FinancialDocument`.
+- [ ] Only samples 06 and 08 have a failed check.
 
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).
