@@ -193,7 +193,7 @@ Each step is a small async function that takes the state and returns an updated 
 ### Important locations
 
 - `backend/app/pipelines/pipeline.py`: the reusable `Pipeline` class
-- `backend/app/pipelines/document_processing.py`: the four steps and `process_document()`
+- `backend/app/pipelines/document_processing.py`: `process_document()` (the steps later move to `steps/`)
 - `backend/app/schemas/financial_document/`: the shared model and its mappings
 - `backend/app/invoices/validation.py`: the pure validation rules
 - `playground/process_samples.py`: runs the corpus and compares it with the manifest
@@ -207,7 +207,7 @@ cd ..
 uv run --project backend --locked --no-sync python playground/process_samples.py
 ```
 
-`process_samples.py` makes 13 Azure OpenAI calls and 13 Document Intelligence calls on fictional samples.
+`process_samples.py` makes 26 Azure OpenAI calls (13 for this slice, 13 for the ledger step below) and 13 Document Intelligence calls on fictional samples.
 
 ### What you should observe
 
@@ -220,5 +220,104 @@ uv run --project backend --locked --no-sync python playground/process_samples.py
 - [ ] Backend lint passes.
 - [ ] All 13 samples reach a `FinancialDocument`.
 - [ ] Only samples 06 and 08 have a failed check.
+
+## Slice: general ledger suggestion
+
+### Outcome
+
+Every invoice and receipt gets one suggested general ledger account from a fixed list of 10, with a short reason.
+
+```python
+DOCUMENT_PIPELINE = Pipeline(classify, extract, normalize, validate, assign_ledger)
+```
+
+### Why
+
+The step follows the classification pattern: a Pydantic AI agent with strict structured output, so the model can only answer with a code from the catalog. The account name comes from the catalog and not from the model. Only the document type, supplier name, line items, currency, and total are sent. Account `4900` lets the model say that nothing fits instead of guessing. The result is a suggestion: a person stays responsible for the final account.
+
+### Important locations
+
+- `backend/app/accounting/catalog.py`: the 10 fictional accounts
+- `backend/app/pipelines/ledger_classification.py`: instructions, output model, agent, and `classify_ledger()`
+- `backend/app/pipelines/steps/ledger.py`: the pipeline step, after the next slice
+- `playground/run_pipeline.py`: shows all five steps for one document
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync ruff check app ../playground
+cd ..
+uv run --project backend --locked --no-sync python playground/run_pipeline.py
+uv run --project backend --locked --no-sync python playground/process_samples.py
+```
+
+`run_pipeline.py` makes 2 Azure OpenAI calls and 1 Document Intelligence call for an invoice or receipt.
+
+### What you should observe
+
+- `run_pipeline.py` suggests `4040 Safety and inspections` for sample 08, even though its total check fails.
+- The fuel receipt gets `4200 Vehicle fuel`.
+- Most sample line items are generic, so the supplier name decides. The instructions say this explicitly: without that rule, the same invoice switched between `4020` and `4900` from run to run.
+
+### Checkpoint
+
+- [ ] Backend lint passes.
+- [ ] Every invoice and receipt has an account from the catalog.
+- [ ] A document classified as `other` has no ledger result.
+
+## Slice: steps as classes
+
+### Outcome
+
+Each pipeline step is a class in its own file, and one list sets which steps run and in what order. `document_processing.py` no longer changes when a step is added or removed.
+
+```python
+STEPS = [ClassifyStep, ExtractStep, NormalizeStep, ValidateStep, LedgerStep]
+```
+
+### Why
+
+Adding a step used to mean five edits in one file. Now results are stored per step class, so a step reads what it needs with `context.get(NormalizeStep)` and there are no shared fields to extend. The list is explicit instead of discovered automatically, because order matters and most steps cost an Azure call.
+
+**Add a step:** write its class in `steps/`, then add it to `STEPS`.
+
+```python
+class LedgerStep(Step[LedgerClassification]):
+    name = "ledger"
+    requires = (NormalizeStep,)
+
+    async def run(self, context: PipelineContext) -> LedgerClassification:
+        return await classify_ledger(context.get(NormalizeStep), context.openai)
+```
+
+**Remove a step:** take it off `STEPS`. Delete the file only if it is no longer needed.
+
+### Important locations
+
+- `backend/app/pipelines/steps/`: one file per step, and `STEPS` in `__init__.py`
+- `backend/app/pipelines/pipeline.py`: `Step`, `PipelineContext`, `StepResults`, and `Pipeline`
+- `backend/app/pipelines/document_processing.py`: `process_document()`, which returns `StepResults`
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync ruff check app ../playground
+cd ..
+uv run --project backend --locked --no-sync python playground/run_pipeline.py
+```
+
+### What you should observe
+
+- The script prints one numbered section per step, named after the step.
+- Taking `LedgerStep` off `STEPS` removes its section, and nothing else needs to change.
+- Taking `NormalizeStep` off `STEPS` stops the app at startup, before any Azure call: `Step 'validate' needs these steps before it: ['normalize'].`
+
+### Checkpoint
+
+- [ ] Backend lint passes.
+- [ ] All five steps still run for an invoice.
+- [ ] A step can be added or removed without editing `document_processing.py`.
 
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).

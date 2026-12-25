@@ -52,3 +52,19 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Best practice:** keep one primary source, never overwrite its values silently, and show provenance.
 - **Portfolio value:** shows how to combine two AI services with measurable gains on known gaps.
 - **Worth doing when:** the review screen can show the source of each value. The client brief already asks for this.
+
+## Measure and override ledger suggestions
+
+- **Now:** the pipeline suggests one general ledger account per document. The sample manifest has no expected accounts, so results were only judged by hand, and most sample line items are generic ("Facility service item 1"), which leaves the supplier name as the main clue.
+- **Improvement:** add an expected account and realistic line items to the samples, report accuracy, and let the reviewer change the suggestion. Later, suggest an account per line item for mixed purchases.
+- **Best practice:** measure model quality against labelled data, and keep a person responsible for accounting decisions.
+- **Portfolio value:** an accuracy figure with a reproducible evaluation is far more convincing than a demo, and corrections show a complete human-in-the-loop design.
+- **Worth doing when:** the review screen exists, or before publishing any claim about ledger accuracy.
+
+## Store and reload typed step results
+
+- **Now:** `StepResults.to_json()` turns the output of every step into plain JSON, but there is no single call that loads it back into the Pydantic models.
+- **Improvement:** when saving to the database, store each step result with its step name and a schema version, and load it with the model of that step.
+- **Best practice:** stored data should be validated when it is read, and old records should stay readable after a step changes.
+- **Portfolio value:** shows that an extensible design was carried through to storage, including how it copes with change.
+- **Worth doing when:** results are saved in SQLite.
