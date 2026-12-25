@@ -50,5 +50,4 @@ async def classify_ledger(
     document: FinancialDocument, service: OpenAIService
 ) -> LedgerClassification:
     purchase = document.model_dump_json(include=RELEVANT_FIELDS, exclude_none=True)
-    result = await agent.run(purchase, model=service.model)
-    return result.output
+    return await service.run(agent, purchase)

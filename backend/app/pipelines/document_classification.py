@@ -30,5 +30,4 @@ agent = Agent(output_type=NativeOutput(DocumentClassification), instructions=INS
 
 async def classify_document(document_path: Path, service: OpenAIService) -> DocumentClassification:
     document = BinaryContent.from_path(document_path)
-    result = await agent.run([document], model=service.model)
-    return result.output
+    return await service.run(agent, [document])

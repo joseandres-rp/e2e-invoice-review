@@ -1,0 +1,43 @@
+"""Errors the API can explain to a client. Messages never contain provider details."""
+
+
+class AppError(Exception):
+    status_code = 500
+    code = "internal_error"
+    message = "Something went wrong."
+
+
+class FileTooLargeError(AppError):
+    status_code = 413
+    code = "file_too_large"
+    message = "The file is larger than 4 MB."
+
+
+class UnsupportedFileTypeError(AppError):
+    status_code = 415
+    code = "unsupported_file_type"
+    message = "Upload a PDF, PNG, or JPEG file."
+
+
+class EmptyFileError(AppError):
+    status_code = 422
+    code = "invalid_request"
+    message = "The file is empty."
+
+
+class DocumentBlockedError(AppError):
+    status_code = 422
+    code = "document_blocked"
+    message = "The document was blocked by a safety filter. Review it by hand."
+
+
+class DocumentUnreadableError(AppError):
+    status_code = 422
+    code = "document_unreadable"
+    message = "The document could not be read. It may be damaged."
+
+
+class ProviderError(AppError):
+    status_code = 502
+    code = "provider_error"
+    message = "The document service is unavailable. Try again later."

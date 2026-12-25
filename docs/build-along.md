@@ -320,4 +320,73 @@ uv run --project backend --locked --no-sync python playground/run_pipeline.py
 - [ ] All five steps still run for an invoice.
 - [ ] A step can be added or removed without editing `document_processing.py`.
 
+## Slice: HTTP API
+
+### Outcome
+
+The frontend can run the whole pipeline over HTTP.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /health` | Check that the server is running |
+| `POST /api/documents/process` | Send one PDF, PNG, or JPEG as form field `file` and get the full result |
+| `GET /api/ledger-accounts` | List the 10 accounts a reviewer can choose from |
+
+Nothing is stored yet.
+
+### Why
+
+- **A written-out response.** `DocumentResponse` names every field, so renaming a pipeline step cannot silently change what the frontend receives. A new step appears in the API only when a field is added for it.
+- **Check before paying.** Size and file type are checked before any Azure call. The type comes from the first bytes of the file, because a name or declared type can be wrong.
+- **One error shape.** Every expected failure returns `{"code": "...", "message": "..."}`. The services turn Azure errors into our own, and the client never sees provider details.
+- **A failed check is not an error.** An invoice with a wrong total returns status 200 with a failed check. So does a document classified as `other`, with empty results.
+
+| Status | Code | When |
+|---|---|---|
+| 413 | `file_too_large` | Over 4 MB |
+| 415 | `unsupported_file_type` | Not a PDF, PNG, or JPEG |
+| 422 | `invalid_request` | No file, or an empty file |
+| 422 | `document_blocked` | Azure's content filter refused it |
+| 422 | `document_unreadable` | The file is damaged, or no document was found |
+| 502 | `provider_error` | Any other Azure failure |
+
+There is no login, and every upload costs Azure calls, so keep the server on your own machine.
+
+### Important locations
+
+- `backend/app/main.py`: the app, shared services, CORS, and error responses
+- `backend/app/invoices/routes.py`: the upload endpoint and `DocumentResponse`
+- `backend/app/invoices/upload.py`: size and file type checks
+- `backend/app/accounting/routes.py`: the account list
+- `backend/app/errors.py`: every error code, status, and message
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync ruff check app
+uv run --locked --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+In a second terminal, from the repository root:
+
+```bash
+curl -F "file=@samples/generated/08-en-total-mismatch.pdf" http://localhost:8000/api/documents/process
+```
+
+In Windows PowerShell, type `curl.exe` instead of `curl`. You can also upload a file at `http://localhost:8000/docs`.
+
+### What you should observe
+
+- After about 10 seconds, sample 08 returns `"account":"4040"` and a failed check with `invoice_total_mismatch`.
+- Uploading a text file renamed to `.pdf` returns 415 immediately.
+- Amounts are strings, such as `"125.0"`, so no precision is lost in JavaScript.
+
+### Checkpoint
+
+- [ ] Backend lint passes.
+- [ ] `/health` returns `{"status":"ok"}`.
+- [ ] An invoice and a receipt both return a full result.
+- [ ] A damaged file returns `document_unreadable`, not a server error.
+
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).

@@ -5,6 +5,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
+# Fixed application configuration: the same everywhere, so not in the environment.
+MAX_UPLOAD_BYTES = 4 * 1024 * 1024
+FRONTEND_ORIGIN = "http://localhost:5173"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
