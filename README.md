@@ -2,7 +2,7 @@
 
 > Inspired by and built from [daveebbelaar/e2e-invoice-review](https://github.com/daveebbelaar/e2e-invoice-review).
 
-An end-to-end invoice and receipt review application, built step by step. The goal is a workflow for Northstar Facilities B.V. that combines Azure document extraction, deterministic finance rules, SQLite persistence, and a human review interface.
+An end-to-end invoice and receipt review application, built step by step. The goal is a workflow for Northstar Facilities B.V. that combines Azure document extraction, deterministic finance rules, Azure SQL persistence, and a human review interface.
 
 Tutorial: <https://learn.datalumina.com/docs/invoice-review>
 
@@ -14,6 +14,7 @@ Tutorial: <https://learn.datalumina.com/docs/invoice-review>
 - Exact dependency pins and lockfiles
 - A FastAPI backend that classifies, extracts, checks, and suggests a ledger account
 - A React frontend to upload a document and see the result
+- Bicep files and GitHub Actions pipelines for an Azure SQL database, described in [infrastructure](infrastructure/README.md)
 
 Saving reviews, approval, and history are not built yet. [The build-along guide](docs/build-along.md) describes every step so far.
 

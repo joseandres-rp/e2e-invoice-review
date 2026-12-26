@@ -458,4 +458,51 @@ pnpm run dev
 - [ ] An invoice and a receipt both show a summary.
 - [ ] The whole flow works with only the keyboard.
 
+## Slice: Azure SQL infrastructure
+
+### Outcome
+
+The database for saved reviews is described in Bicep and can be deployed by hand or by GitHub Actions. This project uses Azure SQL Database on the free offer instead of the tutorial's SQLite. The backend does not use it yet.
+
+### Why
+
+- **Infrastructure as code.** The database can be reviewed, repeated, and rebuilt from files instead of portal clicks.
+- **No passwords.** The server accepts Microsoft Entra sign-in only, and GitHub signs in with OpenID Connect.
+- **No surprise bill.** The database pauses when the free monthly allowance runs out.
+- **A person approves every deployment.** The pipeline shows a preview, then waits.
+- **Narrow access.** GitHub gets two SQL roles on one resource group. Pull requests get no Azure access at all.
+- **No public website yet.** The app has no login, so anyone who found it could use up the Azure quota.
+
+### Important locations
+
+- `infrastructure/main.bicep` and `infrastructure/main.parameters.json`: the entry point and its values
+- `infrastructure/modules/sql.bicep`: the server and the database
+- `infrastructure/bicepconfig.json`: linter rules that block a mistake
+- `infrastructure/AGENTS.md`: conventions for changing any of this
+- `.github/workflows/infrastructure-check.yml` and `infrastructure-deploy.yml`: the pipelines
+
+### Commands
+
+```bash
+az bicep install
+az bicep lint --file infrastructure/main.bicep
+```
+
+Follow [the infrastructure guide](../infrastructure/README.md) to preview, deploy, and connect GitHub.
+
+### What you should observe
+
+- Lint prints nothing.
+- The preview shows two resources to create, and ignores the others in the group.
+- On `main`, the pipeline stops after the preview until someone approves it.
+- After deploying, the free offer check returns `true` and `AutoPause`.
+
+### Checkpoint
+
+- [ ] Lint passes without warnings.
+- [ ] The preview changes and deletes nothing.
+- [ ] The database is on the free offer.
+- [ ] The `sandbox` environment requires a reviewer and allows only `main`.
+- [ ] The deployment workflow waits for approval, then succeeds.
+
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).

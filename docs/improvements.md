@@ -59,12 +59,12 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Improvement:** when saving to the database, store each step result with its step name and a schema version, and load it with the model of that step.
 - **Best practice:** stored data should be validated when it is read, and old records should stay readable after a step changes.
 - **Portfolio value:** shows that an extensible design was carried through to storage, including how it copes with change.
-- **Worth doing when:** results are saved in SQLite.
+- **Worth doing when:** results are saved in Azure SQL.
 
 ## Save reviews and show their history
 
 - **Now:** the API returns the result once and keeps nothing. Closing the page loses it, and processing the file again costs new Azure calls.
-- **Improvement:** save each file and its result in SQLite, with endpoints to list, open, decide on, and delete a review.
+- **Improvement:** save each result in Azure SQL, with endpoints to list, open, decide on, and delete a review.
 - **Best practice:** a paid result should be stored once, and a financial decision should leave a record of who approved what.
 - **Portfolio value:** turns a processing endpoint into a complete review workflow, with database design a recruiter can inspect.
 - **Worth doing when:** next. The client brief asks for history, decisions, and duplicate detection, and all three need stored data.
@@ -92,3 +92,19 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Best practice:** let people reach a first result without preparation, and without uploading a private document.
 - **Portfolio value:** a recruiter can see a complete result, including a failed check, with two clicks.
 - **Worth doing when:** the app is shown to people who don't have the repository open.
+
+## Preview infrastructure changes in pull requests
+
+- **Now:** a pull request only lints and builds the Bicep files. The preview of real changes runs on `main`, before a person approves the deployment. It signs in with the same identity that deploys.
+- **Improvement:** add a second Azure identity that can only read, use it for every preview, and show the `what-if` result in the pull request.
+- **Best practice:** a reviewer should see what will change before approving it, without giving pull requests the right to change anything.
+- **Portfolio value:** shows a complete review process for infrastructure with separate read and deploy identities.
+- **Worth doing when:** more than one person changes the infrastructure, or it grows beyond the database.
+
+## Warn before the free database allowance runs out
+
+- **Now:** when the monthly allowance is used up, the database pauses until the next month without a warning.
+- **Improvement:** add an Azure Monitor alert in Bicep that sends an email when the free amount remaining is low.
+- **Best practice:** a known limit should raise a warning before it causes an outage.
+- **Portfolio value:** shows cost and availability were considered, not only deployment.
+- **Worth doing when:** the app is used often enough to come near the limit. Check what the alert costs first.
