@@ -470,6 +470,7 @@ The database for saved reviews is described in Bicep and can be deployed by hand
 - **No passwords.** The server accepts Microsoft Entra sign-in only, and GitHub signs in with OpenID Connect.
 - **No surprise bill.** The database pauses when the free monthly allowance runs out.
 - **A person approves every deployment.** The pipeline shows a preview, then waits.
+- **Readable history.** Every pipeline step says what it does, and every Azure deployment is named after its workflow run.
 - **Narrow access.** GitHub gets two SQL roles on one resource group. Pull requests get no Azure access at all.
 - **No public website yet.** The app has no login, so anyone who found it could use up the Azure quota.
 
@@ -495,6 +496,7 @@ Follow [the infrastructure guide](../infrastructure/README.md) to preview, deplo
 - Lint prints nothing.
 - The preview shows two resources to create, and ignores the others in the group.
 - On `main`, the pipeline stops after the preview until someone approves it.
+- In Azure, the deployments are named `infra-invoice-review-sandbox-<run number>`, with `-sql` added for the SQL module.
 - After deploying, the free offer check returns `true` and `AutoPause`.
 
 ### Checkpoint

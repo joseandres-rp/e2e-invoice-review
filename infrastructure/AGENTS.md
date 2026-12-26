@@ -26,7 +26,11 @@ The pipelines are `infrastructure-check.yml` and `infrastructure-deploy.yml` in 
 - Follow the pattern `<type>-invoice-review-sandbox`, with Microsoft's standard abbreviation as the type, such as `sql`, `sqldb`, `log`, or `appi`.
 - Always propose a name and wait for approval before writing it in a file, even when it follows the pattern.
 - Check that a globally unique name is available before proposing it.
-- Keep names in the parameters file. Do not generate them with `uniqueString()`.
+- Keep resource names in the parameters file. Do not generate them with `uniqueString()`.
+- Give every deployment a descriptive name, so its history in Azure is easy to read. Never leave the default, such as `main`:
+  - Pipeline: `infra-invoice-review-sandbox-<run number>`, set with `--name`.
+  - By hand: `infra-invoice-review-sandbox-manual`.
+  - Module: `<deployment name>-<module>`, set with `name: '${deployment().name}-sql'`.
 
 ## Bicep style
 
@@ -50,6 +54,7 @@ The pipelines are `infrastructure-check.yml` and `infrastructure-deploy.yml` in 
 
 ## Pipelines
 
+- Give every workflow, job, and step a descriptive `name`, including steps that only use an action. Start jobs and steps with a verb and say what they act on: `Sign in to Azure`, not `Login`.
 - Sign in to Azure with OpenID Connect. Never store an Azure password or key in GitHub.
 - Pull requests get no access to Azure. Only the `main` branch deploys, and it only accepts pull requests.
 - Preview and deploy are separate jobs. The deploy job uses the `sandbox` environment, which must require a reviewer and allow only `main`. Never remove the environment from the job.
