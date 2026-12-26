@@ -4,11 +4,12 @@ Read `docs/client-brief.md`, `docs/architecture.md`, and `docs/build-along.md` b
 
 ## Stack
 
-- Backend: Python 3.12+, uv, FastAPI, Pydantic v2, SQLAlchemy 2, SQLite.
+- Backend: Python 3.12+, uv, FastAPI, Pydantic v2, `mssql-python`, Azure SQL Database.
 - Extraction: Azure AI Document Intelligence `prebuilt-invoice` and `prebuilt-receipt`.
 - Independent review and categorization: Azure OpenAI Responses API with Entra authentication and strict structured output.
 - VAT checks: local EU structure/checksum validation with `python-stdnum`; no live VIES claim.
 - Frontend: Vite, React, TypeScript strict, Tailwind CSS, pnpm.
+- Infrastructure: Bicep and GitHub Actions pipelines. Read `infrastructure/AGENTS.md` before changing it.
 - Verification: Ruff for backend; TypeScript, ESLint, production build, explicit live evaluators, and a manual browser walkthrough for the complete flow.
 
 ## Boundaries
@@ -19,9 +20,11 @@ Read `docs/client-brief.md`, `docs/architecture.md`, and `docs/build-along.md` b
 - The GL categorizer receives normalized invoice fields only.
 - The GL catalog and selection validation live in `backend/app/accounting/`; model output never becomes business policy.
 - Business rules live in `backend/app/invoices/validation.py` and must be pure.
-- HTTP concerns live in `routes.py`; orchestration lives in `service.py`; SQLite access lives in `repository.py`.
+- HTTP concerns live in `routes.py`; orchestration lives in `service.py`; database access lives in `repository.py`.
 - Once those modules are introduced, settings are read only through `backend/app/config.py` and `frontend/src/lib/env.ts`.
-- Do not add auth, queues, workers, deployment, batch processing, email ingestion/sending, or accounting integrations.
+- Deploy all Azure resources to `rg-invoice-review-sandbox`, follow its naming convention, and always ask for approval of a resource name before using it.
+- Do not host the app publicly until it has a login.
+- Do not add auth, queues, workers, batch processing, email ingestion/sending, or accounting integrations.
 - Receipt processing uses the same normalized financial-document data and a separate deterministic policy. Live VIES registration lookup remains outside the build.
 
 ## Dependencies
@@ -50,4 +53,4 @@ Read `docs/client-brief.md`, `docs/architecture.md`, and `docs/build-along.md` b
 
 ## Secrets and data
 
-Never commit `.env`, Azure keys, uploaded invoices, private documents, or SQLite databases. Generated samples must contain only fictional data.
+Never commit `.env`, Azure keys, uploaded invoices, private documents, or database exports. Generated samples must contain only fictional data.

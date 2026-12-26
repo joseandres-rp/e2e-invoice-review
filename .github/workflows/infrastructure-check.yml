@@ -1,0 +1,29 @@
+# Checks the Bicep files in a pull request. It has no access to Azure.
+name: Infrastructure check
+
+on:
+  pull_request:
+    paths:
+      - infrastructure/**
+      - .github/workflows/infrastructure-*.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Bicep
+        run: az bicep install --version v0.50.24
+
+      - name: Lint
+        run: az bicep lint --file infrastructure/main.bicep
+
+      - name: Build
+        run: az bicep build --file infrastructure/main.bicep --stdout > /dev/null

@@ -9,8 +9,9 @@ Pricing checked on 2026-07-19 for the project's Document Intelligence resource a
 | Azure resource group | Platform container | €0 | €0 |
 | Azure Document Intelligence | F0 in West Europe | €0 | First 500 analyzed pages per month are free |
 | Azure OpenAI `gpt-5.6-terra` | Global Standard in Sweden Central | $0 | Two token-metered calls per upload; an optional third call only when a correction email is requested |
-| FastAPI, React, SQLite, uploaded files | Developer machine | No Azure charge | Local resources only |
-| Hosting, managed database, object storage | Not deployed | €0 | €0 |
+| FastAPI, React, uploaded files | Developer machine | No Azure charge | Local resources only |
+| Azure SQL Database | Free offer in UK South, serverless | €0 | First 100,000 vCore seconds, 32 GB of data, and 32 GB of backups per month are free. It pauses at the limit instead of charging |
+| Hosting, object storage | Not deployed | €0 | €0 |
 
 The public short-context meters used here are $2.50 per million input tokens and $15.00 per million output tokens. The recognition/review call sends the source PDF, PNG, or JPEG to Azure OpenAI. It classifies the document and can supplement fields left empty by Document Intelligence. The GL suggestion sends only normalized fields and the fixed account catalog. A correction-email request sends normalized fields plus supplier-fixable issues, not the source file.
 
