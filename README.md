@@ -2,7 +2,7 @@
 
 > Inspired by and built from [daveebbelaar/e2e-invoice-review](https://github.com/daveebbelaar/e2e-invoice-review).
 
-This is the clean starter for an end-to-end invoice and receipt review application. You will build a workflow for Northstar Facilities B.V. that combines Azure document extraction, deterministic finance rules, SQLite persistence, and a human review interface.
+An end-to-end invoice and receipt review application, built step by step. The goal is a workflow for Northstar Facilities B.V. that combines Azure document extraction, deterministic finance rules, SQLite persistence, and a human review interface.
 
 Tutorial: <https://learn.datalumina.com/docs/invoice-review>
 
@@ -12,16 +12,17 @@ Tutorial: <https://learn.datalumina.com/docs/invoice-review>
 - A fictional 13-document multilingual corpus
 - Safe environment templates
 - Exact dependency pins and lockfiles
-- Backend and frontend project configuration
+- A FastAPI backend that classifies, extracts, checks, and suggests a ledger account
+- A React frontend to upload a document and see the result
 
-Application code is intentionally absent. The tutorial builds the backend and frontend from this starting point.
+Saving reviews, approval, and history are not built yet. [The build-along guide](docs/build-along.md) describes every step so far.
 
 ## Prerequisites
 
 - Python 3.12 or newer
 - uv
-- Node.js 22 or newer
-- pnpm 11
+- Node.js 24 or newer, or 22.13 or newer within version 22
+- pnpm 12
 
 ## Install
 
@@ -33,9 +34,24 @@ cd ../frontend
 pnpm install --frozen-lockfile
 ```
 
-Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env` when the tutorial reaches environment configuration. The backend file contains only Azure provider configuration; the frontend file contains `VITE_API_BASE_URL`. Add real Azure values only when the provider stages require them.
+Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, then add your own Azure values to the backend file. The backend file contains only Azure provider configuration; the frontend file contains `VITE_API_BASE_URL`.
 
-## Verify the starter installation
+## Run
+
+Start each server in its own terminal, from the repository root:
+
+```bash
+uv run --directory backend --locked --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+```bash
+cd frontend
+pnpm run dev
+```
+
+Open `http://localhost:5173`. Every processed document costs Azure calls.
+
+## Verify the installation
 
 ```bash
 cd backend

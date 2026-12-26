@@ -7,6 +7,7 @@ Read [../AGENTS.md](../AGENTS.md) first. The root file contains the project-wide
 - Vite with a plain React single-page application.
 - Strict TypeScript.
 - Tailwind CSS for styling and shared theme tokens.
+- shadcn/ui components on Base UI, copied into `src/components/ui`.
 - Native browser APIs and `fetch` for client behavior and HTTP.
 - `pnpm` for dependency management.
 
@@ -14,7 +15,7 @@ This is not a Next.js application. Do not introduce Next.js, SSR, server compone
 
 ## Layout
 
-The starter branch intentionally contains only `src/.gitkeep`. Create the interface during the build using this layout:
+Keep the interface in this layout:
 
 ```text
 frontend/
@@ -64,15 +65,10 @@ Do not create route, state, form, or component frameworks before the workflow ne
 
 ## Verification
 
-The starter has no frontend implementation. Verify it only with:
+Keep all documented frontend checks green:
 
 ```bash
 pnpm install --frozen-lockfile
-```
-
-As implementation is added, keep all documented frontend checks green:
-
-```bash
 pnpm exec tsc -b --pretty false
 pnpm lint
 pnpm build

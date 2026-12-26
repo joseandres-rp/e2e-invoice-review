@@ -1,6 +1,6 @@
 # Target architecture
 
-Invoice Review will be built as a small local full-stack application. The learner starter intentionally contains only a FastAPI health endpoint and a React landing screen.
+Invoice Review is being built as a small local full-stack application. This page describes the target; [the build-along guide](build-along.md) records what exists so far.
 
 ## Intended boundaries
 

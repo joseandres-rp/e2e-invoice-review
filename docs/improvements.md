@@ -76,3 +76,11 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Best practice:** long operations should show progress, and results that are ready should not wait for the slowest step.
 - **Portfolio value:** makes the pipeline visible in a demo instead of hiding it behind a spinner.
 - **Worth doing when:** the frontend has a working upload screen and the wait feels too long.
+
+## Generate the frontend types from the API
+
+- **Now:** `frontend/src/lib/types.ts` repeats the parts of the API response by hand. If a backend field is renamed, TypeScript does not notice and the screen shows "Not found".
+- **Improvement:** generate the types from the OpenAPI schema that FastAPI already publishes at `/openapi.json`.
+- **Best practice:** a contract between two systems should have one source, so a breaking change fails the build instead of the demo.
+- **Portfolio value:** shows end-to-end type safety from Pydantic to React.
+- **Worth doing when:** the full review screen uses most of the response. It needs one more development dependency.
