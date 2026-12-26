@@ -84,3 +84,11 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Best practice:** a contract between two systems should have one source, so a breaking change fails the build instead of the demo.
 - **Portfolio value:** shows end-to-end type safety from Pydantic to React.
 - **Worth doing when:** the full review screen uses most of the response. It needs one more development dependency.
+
+## Offer a sample document to try
+
+- **Now:** a visitor needs an invoice or receipt of their own to see what the app does. The fictional samples are only in the repository.
+- **Improvement:** add a "Try a sample" button on the welcome screen that loads one of the fictional documents.
+- **Best practice:** let people reach a first result without preparation, and without uploading a private document.
+- **Portfolio value:** a recruiter can see a complete result, including a failed check, with two clicks.
+- **Worth doing when:** the app is shown to people who don't have the repository open.

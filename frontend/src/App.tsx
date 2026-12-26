@@ -2,11 +2,13 @@ import { useReducer } from 'react'
 import { CircleAlertIcon } from 'lucide-react'
 
 import { FileDropzone } from '@/components/FileDropzone'
+import { HowItWorks } from '@/components/HowItWorks'
 import { ResultSummary } from '@/components/ResultSummary'
 import { SelectedFile } from '@/components/SelectedFile'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { ApiError, processDocument } from '@/lib/api'
 import { fileProblem } from '@/lib/file'
+import { cn } from '@/lib/utils'
 import type { DocumentResult } from '@/lib/types'
 
 type State =
@@ -58,17 +60,24 @@ export default function App() {
   }
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-xl flex-col justify-center gap-6 px-4 py-12">
+    <main
+      className={cn(
+        'mx-auto flex min-h-svh w-full flex-col justify-center gap-6 px-4 py-12',
+        state.step === 'welcome' ? 'max-w-3xl gap-8' : 'max-w-xl',
+      )}
+    >
       <header className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">Invoice Review</h1>
         <p className="text-muted-foreground">
-          Upload an invoice or receipt. We read it, check the VAT and totals, and suggest a ledger
-          account.
+          Turn a supplier invoice or receipt into checked data, ready for a person to review.
         </p>
       </header>
 
       {state.step === 'welcome' && (
-        <FileDropzone onChoose={(file) => dispatch({ type: 'choose', file })} />
+        <>
+          <HowItWorks />
+          <FileDropzone onChoose={(file) => dispatch({ type: 'choose', file })} />
+        </>
       )}
 
       {(state.step === 'selected' || state.step === 'processing') && (
