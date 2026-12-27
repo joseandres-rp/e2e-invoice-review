@@ -1,15 +1,36 @@
-"""The document workflow: process, save, list, open, and delete."""
+"""The document workflow: process, save, list, review, decide, and delete."""
 
 import asyncio
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from app.errors import DocumentNotFoundError
+from app.accounting.catalog import LedgerAccount
+from app.errors import (
+    ApprovalBlockedError,
+    DocumentNotFoundError,
+    NotReviewableError,
+    StatusChangedError,
+)
 from app.invoices import storage
-from app.invoices.models import DocumentResponse, DocumentSummary
+from app.invoices.models import (
+    DocumentRecord,
+    DocumentResponse,
+    DocumentSummary,
+    DoneEvent,
+    ProcessedDocument,
+    ProcessingEvent,
+    ReviewStatus,
+    StepEvent,
+    StepInfo,
+    StepsEvent,
+)
 from app.invoices.repository import DocumentRepository
-from app.pipelines.document_processing import process_document
+from app.invoices.review import ReviewInput, apply_fields, changed_fields, read_fields
+from app.invoices.validation import validate_document
+from app.pipelines.document_processing import DOCUMENT_PIPELINE
+from app.pipelines.pipeline import PipelineContext, StepResults
 from app.pipelines.steps import (
     ClassifyStep,
     ExtractStep,
@@ -20,6 +41,9 @@ from app.pipelines.steps import (
 from app.services.azure_document_intelligence import DocumentIntelligenceService
 from app.services.azure_openai import OpenAIService
 from app.services.azure_sql import AzureSqlService
+
+CONNECT = StepInfo(name="connect", label="Connecting to the database")
+SAVE = StepInfo(name="save", label="Saving the result")
 
 
 class DocumentService:
@@ -34,38 +58,38 @@ class DocumentService:
         self._openai = openai
         self._document_intelligence = document_intelligence
 
-    async def process(self, file_name: str, content: bytes, extension: str) -> DocumentResponse:
+    async def process(
+        self, file_name: str, content: bytes, extension: str
+    ) -> AsyncIterator[ProcessingEvent]:
+        """Process and save one document, reporting each step as it starts."""
+        pipeline_steps = [StepInfo(name=s.name, label=s.label) for s in DOCUMENT_PIPELINE.steps]
+        yield StepsEvent(steps=[CONNECT, *pipeline_steps, SAVE])
+
         # First, so a sleeping or unreachable database never wastes the paid calls.
+        yield StepEvent(name=CONNECT.name)
         await asyncio.to_thread(self._database.check)
 
         document_id = uuid4()
         path = storage.save(document_id, extension, content)
+        context = PipelineContext(path, self._openai, self._document_intelligence)
         try:
-            results = await process_document(path, self._openai, self._document_intelligence)
-            now = datetime.now(UTC)
-            response = DocumentResponse(
-                id=document_id,
-                # The database keeps milliseconds.
-                processed_at=now.replace(microsecond=now.microsecond // 1000 * 1000),
-                file_name=file_name,
-                classification=results.get(ClassifyStep),
-                extracted=results.find(ExtractStep),
-                document=results.find(NormalizeStep),
-                checks=results.find(ValidateStep) or [],
-                ledger=results.find(LedgerStep),
-            )
-            await asyncio.to_thread(self._repository.add, response, extension)
+            async for step in DOCUMENT_PIPELINE.stream(context):
+                yield StepEvent(name=step.name)
+            yield StepEvent(name=SAVE.name)
+            processed = _to_processed(document_id, file_name, context.results)
+            errors = sum(check.blocks_approval for check in processed.checks)
+            await asyncio.to_thread(self._repository.add, processed, extension, errors)
         except BaseException:
-            # Nothing was saved, so don't leave the file behind.
+            # Nothing was saved, so don't leave the file behind. Also when the user goes away.
             path.unlink(missing_ok=True)
             raise
-        return response
+        yield DoneEvent(document=await asyncio.to_thread(self.get, document_id))
 
     def list_recent(self) -> list[DocumentSummary]:
         return self._repository.list_recent()
 
     def get(self, document_id: UUID) -> DocumentResponse:
-        return self._repository.get(document_id)
+        return _to_response(self._repository.get(document_id))
 
     def get_file(self, document_id: UUID) -> Path:
         path = storage.document_path(document_id, self._repository.get_extension(document_id))
@@ -73,6 +97,97 @@ class DocumentService:
             raise DocumentNotFoundError
         return path
 
+    def save_review(
+        self, document_id: UUID, fields: ReviewInput, ledger_account: LedgerAccount
+    ) -> DocumentResponse:
+        record = self._repository.get(document_id)
+        original = record.processed.document
+        if original is None:
+            raise NotReviewableError
+
+        corrected = apply_fields(original, fields)
+        current = read_fields(corrected)
+        is_changed = bool(changed_fields(read_fields(original), current))
+        # The history marks duplicates itself, because they can appear and disappear later.
+        preview = record.model_copy(update={"corrections": current, "duplicate_of": None})
+        errors = sum(check.blocks_approval for check in _to_response(preview).checks)
+        saved = self._repository.save_review(
+            document_id, current if is_changed else None, ledger_account, corrected, errors
+        )
+        return self._get_after(saved, document_id)
+
+    def approve(self, document_id: UUID) -> DocumentResponse:
+        response = self.get(document_id)
+        if response.ledger_account is None:
+            raise NotReviewableError
+        if response.status == ReviewStatus.PENDING and not response.can_approve:
+            raise ApprovalBlockedError
+        saved = self._repository.decide(
+            document_id, ReviewStatus.APPROVED, response.ledger_account, None
+        )
+        return self._get_after(saved, document_id)
+
+    def reject(self, document_id: UUID, reason: str) -> DocumentResponse:
+        response = self.get(document_id)
+        if response.ledger_account is None:
+            raise NotReviewableError
+        saved = self._repository.decide(
+            document_id, ReviewStatus.REJECTED, response.ledger_account, reason
+        )
+        return self._get_after(saved, document_id)
+
+    def reopen(self, document_id: UUID) -> DocumentResponse:
+        return self._get_after(self._repository.reopen(document_id), document_id)
+
     def delete(self, document_id: UUID) -> None:
         extension = self._repository.delete(document_id)
         storage.document_path(document_id, extension).unlink(missing_ok=True)
+
+    def _get_after(self, saved: bool, document_id: UUID) -> DocumentResponse:
+        response = self.get(document_id)
+        if not saved:
+            raise StatusChangedError
+        return response
+
+
+def _to_processed(document_id: UUID, file_name: str, results: StepResults) -> ProcessedDocument:
+    now = datetime.now(UTC)
+    return ProcessedDocument(
+        id=document_id,
+        # The database keeps milliseconds.
+        processed_at=now.replace(microsecond=now.microsecond // 1000 * 1000),
+        file_name=file_name,
+        classification=results.get(ClassifyStep),
+        extracted=results.find(ExtractStep),
+        document=results.find(NormalizeStep),
+        checks=results.find(ValidateStep) or [],
+        ledger=results.find(LedgerStep),
+    )
+
+
+def _to_response(record: DocumentRecord) -> DocumentResponse:
+    """Combine what the pipeline found with the corrections, and check the result again."""
+    processed = record.processed
+    document, original, fields, corrected, checks = processed.document, None, None, [], []
+    if document is not None:
+        original = fields = read_fields(document)
+        if record.corrections is not None:
+            fields = record.corrections
+            document = apply_fields(document, fields)
+        corrected = changed_fields(original, fields)
+        confidence = processed.extracted and processed.extracted.document_confidence
+        checks = validate_document(document, confidence, record.duplicate_of)
+
+    return DocumentResponse(
+        **processed.model_copy(update={"document": document, "checks": checks}).__dict__,
+        status=record.status,
+        decided_at=record.decided_at,
+        rejection_reason=record.rejection_reason,
+        fields=fields,
+        original_fields=original,
+        corrected_fields=corrected,
+        ledger_account=record.ledger_account or (processed.ledger and processed.ledger.account),
+        can_approve=record.status == ReviewStatus.PENDING
+        and document is not None
+        and not any(check.blocks_approval for check in checks),
+    )

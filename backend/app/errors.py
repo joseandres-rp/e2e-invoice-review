@@ -53,3 +53,21 @@ class DatabaseUnavailableError(AppError):
     status_code = 503
     code = "database_unavailable"
     message = "The database is unavailable. Try again in a minute."
+
+
+class NotReviewableError(AppError):
+    status_code = 409
+    code = "not_reviewable"
+    message = "Only invoices and receipts can be reviewed."
+
+
+class ApprovalBlockedError(AppError):
+    status_code = 409
+    code = "approval_blocked"
+    message = "This document still has errors. Correct them before approving it."
+
+
+class StatusChangedError(AppError):
+    status_code = 409
+    code = "status_changed"
+    message = "This document was approved, rejected, or reopened elsewhere. Open it again."

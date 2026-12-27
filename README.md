@@ -8,15 +8,15 @@ Tutorial: <https://learn.datalumina.com/docs/invoice-review>
 
 ## What is included
 
-- The client brief and target architecture
+- The client brief and the starter project architecture
 - A fictional 13-document multilingual corpus
 - Safe environment templates
 - Exact dependency pins and lockfiles
 - A FastAPI backend that classifies, extracts, checks, suggests a ledger account, and saves the result
-- A React frontend to preview and process a document, and to open or delete earlier ones in the history
+- A React frontend to preview a document, follow its processing live, correct it, and approve or reject it, with a history of earlier ones
 - Bicep files and GitHub Actions pipelines for an Azure SQL database, described in [infrastructure](infrastructure/README.md)
 
-Corrections, approval, and rejection are not built yet. [The build-along guide](docs/build-along.md) describes every step so far.
+A second AI reading of missing values and the supplier correction email are not built yet. [The build-along guide](docs/build-along.md) describes every step so far.
 
 ## Prerequisites
 

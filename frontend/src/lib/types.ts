@@ -1,30 +1,49 @@
 /** The parts of the API's responses this app uses. Amounts are decimal strings. */
 export type DocumentType = 'invoice' | 'receipt' | 'other'
 
-export type CheckStatus = 'passed' | 'failed' | 'not_checked'
+export type ReviewStatus = 'pending' | 'approved' | 'rejected'
 
 export type ValidationCheck = {
   name: string
-  status: CheckStatus
+  status: 'passed' | 'failed' | 'not_checked'
+  severity: 'error' | 'warning'
   message: string
 }
 
-export type FinancialDocument = {
-  document_type: DocumentType
-  supplier: { name: string | null }
+/** The values a person can correct. */
+export type ReviewFields = {
+  supplier_name: string | null
+  supplier_vat_id: string | null
+  customer_name: string | null
+  customer_vat_id: string | null
   document_number: string | null
   issue_date: string | null
+  due_date: string | null
+  purchase_order: string | null
   currency: string | null
+  subtotal: string | null
+  total_tax: string | null
   total: string | null
 }
+
+export type FieldName = keyof ReviewFields
 
 export type DocumentResult = {
   id: string
   file_name: string
   classification: { document_type: DocumentType; reason: string }
-  document: FinancialDocument | null
+  document: { expense_category: string | null } | null
   checks: ValidationCheck[]
   ledger: { account: string; account_name: string; reason: string } | null
+  status: ReviewStatus
+  decided_at: string | null
+  rejection_reason: string | null
+  /** The values as read, then corrected. Empty when the document is not supported. */
+  fields: ReviewFields | null
+  original_fields: ReviewFields | null
+  corrected_fields: FieldName[]
+  ledger_account: string | null
+  can_approve: boolean
 }
 
 /** One line of the history. */
@@ -37,4 +56,24 @@ export type DocumentSummary = {
   currency: string | null
   total: string | null
   failed_checks: number
+  status: ReviewStatus
+  is_duplicate: boolean
 }
+
+export type LedgerAccount = {
+  code: string
+  name: string
+  description: string
+}
+
+export type ProcessingStep = { name: string; label: string }
+
+/** The steps of a document being processed, and the ones that have started. */
+export type Progress = { steps: ProcessingStep[]; started: string[] }
+
+/** One line of the response while a document is processed. */
+export type ProcessingEvent =
+  | { event: 'steps'; steps: ProcessingStep[] }
+  | { event: 'step'; name: string }
+  | { event: 'done'; document: DocumentResult }
+  | { event: 'error'; code: string; message: string }

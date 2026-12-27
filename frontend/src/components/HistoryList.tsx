@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { CircleAlertIcon } from 'lucide-react'
 
 import { DeleteDocumentButton } from '@/components/DeleteDocumentButton'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { ErrorAlert } from '@/components/ErrorAlert'
+import { StatusBadge } from '@/components/StatusBadge'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -62,12 +62,7 @@ export function HistoryList({ onOpen }: Props) {
         History
       </h2>
 
-      {error && (
-        <Alert variant="destructive">
-          <CircleAlertIcon />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
+      {error && <ErrorAlert message={error} />}
 
       {documents === null &&
         (error ? (
@@ -96,10 +91,11 @@ export function HistoryList({ onOpen }: Props) {
                 <p className="text-sm text-muted-foreground">{describe(document)}</p>
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="secondary">{TYPE_LABELS[document.document_type]}</Badge>
+                  {document.document_type !== 'other' && <StatusBadge status={document.status} />}
+                  {document.is_duplicate && <Badge variant="destructive">Duplicate</Badge>}
                   {document.failed_checks > 0 && (
                     <Badge variant="destructive">
-                      {document.failed_checks} {document.failed_checks === 1 ? 'check' : 'checks'}{' '}
-                      failed
+                      {document.failed_checks} {document.failed_checks === 1 ? 'error' : 'errors'}
                     </Badge>
                   )}
                 </div>

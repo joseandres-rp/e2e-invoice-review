@@ -23,3 +23,18 @@ CREATE TABLE dbo.documents (
     CONSTRAINT ck_documents_result CHECK (ISJSON(result) = 1),
     INDEX ix_documents_processed_at CLUSTERED (processed_at DESC)
 );
+
+-- What a person did with the document. `result` itself never changes.
+IF COL_LENGTH('dbo.documents', 'status') IS NULL
+ALTER TABLE dbo.documents ADD
+    status           varchar(10)   NOT NULL CONSTRAINT df_documents_status DEFAULT 'pending',
+    corrections      nvarchar(max) NULL,
+    ledger_account   varchar(4)    NULL, -- Empty until a person confirms or changes the suggestion.
+    rejection_reason nvarchar(500) NULL,
+    decided_at       datetime2(3)  NULL, -- UTC
+    CONSTRAINT ck_documents_corrections CHECK (ISJSON(corrections) = 1),
+    CONSTRAINT ck_documents_decision CHECK (
+        (status = 'pending' AND decided_at IS NULL AND rejection_reason IS NULL)
+        OR (status = 'approved' AND decided_at IS NOT NULL AND rejection_reason IS NULL)
+        OR (status = 'rejected' AND decided_at IS NOT NULL AND rejection_reason IS NOT NULL)
+    );

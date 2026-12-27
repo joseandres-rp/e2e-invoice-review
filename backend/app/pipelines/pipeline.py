@@ -1,7 +1,7 @@
 """The building blocks of a pipeline: steps, their results, and the chain that runs them."""
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterator, Sequence
+from collections.abc import AsyncIterator, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
@@ -16,6 +16,8 @@ class Step[Output](ABC):
     """One unit of work. Subclass it and add the class to `steps/__init__.py`."""
 
     name: ClassVar[str]
+    # What the user sees while this step runs.
+    label: ClassVar[str]
     # Steps whose results this one reads. They must come earlier in the pipeline.
     requires: ClassVar[tuple[type["Step"], ...]] = ()
 
@@ -67,16 +69,22 @@ class PipelineContext:
 class Pipeline:
     def __init__(self, steps: Sequence[type[Step]]) -> None:
         _check_steps(steps)
-        self._steps = tuple(steps)
+        self.steps = tuple(steps)
 
     async def run(self, context: PipelineContext) -> StepResults:
-        for step_class in self._steps:
+        async for _ in self.stream(context):
+            pass
+        return context.results
+
+    async def stream(self, context: PipelineContext) -> AsyncIterator[type[Step]]:
+        """Run the steps, yielding each one just before it starts."""
+        for step_class in self.steps:
+            yield step_class
             step = step_class()
             output = await step.run(context)
             context.results.add(step_class, output)
             if step.should_stop(output):
                 break
-        return context.results
 
 
 def _check_steps(steps: Sequence[type[Step]]) -> None:

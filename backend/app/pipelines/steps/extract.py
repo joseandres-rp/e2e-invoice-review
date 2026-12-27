@@ -11,6 +11,7 @@ class ExtractStep(Step[Invoice | Receipt]):
     """Read the document with the matching Document Intelligence model."""
 
     name = "extract"
+    label = "Extracting the details"
     requires = (ClassifyStep,)
 
     async def run(self, context: PipelineContext) -> Invoice | Receipt:

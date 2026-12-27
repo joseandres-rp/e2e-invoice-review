@@ -36,12 +36,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="Invoice Review API",
     lifespan=lifespan,
-    responses={status: {"model": ErrorResponse} for status in (404, 413, 415, 422, 502, 503)},
+    responses={status: {"model": ErrorResponse} for status in (404, 409, 413, 415, 422, 502, 503)},
 )
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_ORIGIN],
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
 )
 app.include_router(documents_router)
 app.include_router(accounting_router)
@@ -55,9 +55,8 @@ async def handle_app_error(request: Request, error: AppError) -> JSONResponse:
 
 @app.exception_handler(RequestValidationError)
 async def handle_invalid_request(request: Request, error: RequestValidationError) -> JSONResponse:
-    message = "The document ID is not valid."
-    if request.method == "POST":
-        message = "Send one file in the form field named 'file'."
+    names = [str(item["loc"][-1]).replace("_", " ") for item in error.errors()]
+    message = f"Check these values: {', '.join(names)}."
     body = ErrorResponse(code="invalid_request", message=message)
     return JSONResponse(body.model_dump(), status_code=422)
 

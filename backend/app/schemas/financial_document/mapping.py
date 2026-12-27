@@ -54,6 +54,7 @@ def from_receipt(receipt: Receipt) -> FinancialDocument:
             address=receipt.merchant_address.value,
         ),
         issue_date=receipt.transaction_date.value,
+        expense_category=receipt.receipt_type.value,
         currency=receipt.currency,
         subtotal=_amount(receipt.subtotal),
         total_tax=_amount(receipt.total_tax),

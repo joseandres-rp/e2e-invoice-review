@@ -9,7 +9,7 @@ type Props = {
 
 export function DocumentPreview({ url, fileName }: Props) {
   return (
-    <section aria-label="Preview" className="min-w-0 space-y-2">
+    <section aria-label="Preview" className="min-w-0 space-y-2 lg:sticky lg:top-6">
       {isImage(fileName) ? (
         <img
           src={url}

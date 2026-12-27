@@ -561,4 +561,58 @@ The delete dialog was added once with `pnpm dlx shadcn@latest add alert-dialog`.
 - [ ] Deleting asks for confirmation and removes the file.
 - [ ] With the database unreachable, processing stops before any AI call.
 
+## Slice: live progress, review, and approval
+
+### Outcome
+
+While a document is processed, the screen shows each real step. Afterwards a person corrects the values, confirms the ledger account, and approves or rejects. Every rule from the client brief is checked, and an error blocks approval.
+
+### Why
+
+- **The progress is real, not a timer.** The backend sends one line of JSON when each step starts. The names come from the pipeline, so adding a step changes the screen without touching the frontend.
+- **Errors block, warnings inform.** A missing purchase order or an unclear scan needs attention, but the client still wants to be able to approve it.
+- **What the AI read never changes.** Corrections are stored separately, so the screen can show the original value next to the corrected one.
+- **Checks are calculated each time.** Whether an invoice is a duplicate depends on the other documents, so an old answer can be wrong. The server checks again before it approves.
+- **Rejected invoices don't count as duplicates.** A supplier can send a corrected invoice with the same number.
+- **Two open tabs can't overwrite each other's decision.** A decision is only saved if the document still has the status it depends on.
+- **Confidence is measured for the whole document.** We first used the confidence of each value. Document Intelligence read the supplier names correctly on clean samples, but scored them as low as 0.33, so nearly every invoice got a warning.
+
+### Important locations
+
+- `backend/app/invoices/validation.py`: every rule, as pure functions
+- `backend/app/invoices/review.py`: applies corrections and lists what changed
+- `backend/app/invoices/service.py`: progress events and decisions
+- `backend/app/invoices/schema.sql`: the new columns, added only if missing
+- `backend/app/pipelines/pipeline.py`: `stream()` and the step labels
+- `frontend/src/components/ProcessingSteps.tsx`: the live steps
+- `frontend/src/components/DocumentReview.tsx`: the review screen, made of `CheckList`, `ReviewForm`, and `ReviewDecision`
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync python -m scripts.create_tables
+uv run --locked --no-sync ruff check app scripts
+cd ../frontend
+pnpm lint
+pnpm build
+```
+
+`create_tables` adds the new columns and keeps the documents you already saved. The form fields were added once with `pnpm dlx shadcn@latest add input label native-select textarea`.
+
+### What you should observe
+
+- Steps are ticked off one at a time. Extracting takes the longest. A quote skips the steps it doesn't need.
+- Sample 08 can't be approved until its total is corrected to 121.00. The original 125.00 stays visible.
+- Sample 10 is reported as a duplicate of sample 03, until 03 is rejected.
+- Sample 05 also warns about its purchase order. It is printed on the invoice, but Document Intelligence misses it.
+- Rejecting needs a reason. A decided document is read-only until it is reopened.
+
+### Checkpoint
+
+- [ ] The samples report the issues listed in `samples/manifest.json`, apart from the extra warning on sample 05.
+- [ ] A document with an error can't be approved.
+- [ ] A corrected document can be approved and reopened.
+- [ ] Closing the page while a document is processed leaves no file behind.
+
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).

@@ -1,29 +1,29 @@
-import { useEffect, useReducer } from 'react'
-import { CircleAlertIcon } from 'lucide-react'
+import { useEffect, useReducer, useState } from 'react'
 
 import { DocumentPreview } from '@/components/DocumentPreview'
+import { DocumentReview } from '@/components/DocumentReview'
+import { ErrorAlert } from '@/components/ErrorAlert'
 import { FileDropzone } from '@/components/FileDropzone'
 import { HistoryList } from '@/components/HistoryList'
 import { HowItWorks } from '@/components/HowItWorks'
-import { ResultSummary } from '@/components/ResultSummary'
 import { SelectedFile } from '@/components/SelectedFile'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { documentFileUrl, errorText, processDocument } from '@/lib/api'
 import { fileProblem } from '@/lib/file'
 import { cn } from '@/lib/utils'
-import type { DocumentResult } from '@/lib/types'
+import type { DocumentResult, ProcessingEvent, Progress } from '@/lib/types'
 
 type State =
   | { step: 'welcome'; error: string | null }
-  | { step: 'selected'; file: File; fileUrl: string; error: string | null }
-  | { step: 'processing'; file: File; fileUrl: string }
+  | { step: 'selected'; file: File; fileUrl: string; error: string | null; progress: Progress | null }
+  | { step: 'processing'; file: File; fileUrl: string; progress: Progress | null }
   | { step: 'done'; result: DocumentResult }
   | { step: 'history' }
 
 type Action =
   | { type: 'choose'; file: File; fileUrl: string }
   | { type: 'process'; file: File; fileUrl: string }
+  | { type: 'progress'; event: ProcessingEvent }
   | { type: 'show'; result: DocumentResult }
   | { type: 'fail'; file: File; fileUrl: string; error: string }
   | { type: 'history' }
@@ -33,21 +33,32 @@ const PREVIEW_LAYOUT = 'grid items-start gap-6 lg:grid-cols-2'
 
 const INITIAL_STATE: State = { step: 'welcome', error: null }
 
-function reducer(_state: State, action: Action): State {
+function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'choose': {
       const { file, fileUrl } = action
       const problem = fileProblem(file)
       return problem
         ? { step: 'welcome', error: problem }
-        : { step: 'selected', file, fileUrl, error: null }
+        : { step: 'selected', file, fileUrl, error: null, progress: null }
     }
     case 'process':
-      return { step: 'processing', file: action.file, fileUrl: action.fileUrl }
+      return { step: 'processing', file: action.file, fileUrl: action.fileUrl, progress: null }
+    case 'progress':
+      return state.step === 'processing'
+        ? { ...state, progress: nextProgress(state.progress, action.event) }
+        : state
     case 'show':
       return { step: 'done', result: action.result }
     case 'fail':
-      return { step: 'selected', file: action.file, fileUrl: action.fileUrl, error: action.error }
+      return {
+        step: 'selected',
+        file: action.file,
+        fileUrl: action.fileUrl,
+        error: action.error,
+        // Keep the steps, so the screen shows where it stopped.
+        progress: 'progress' in state ? state.progress : null,
+      }
     case 'history':
       return { step: 'history' }
     case 'reset':
@@ -55,10 +66,32 @@ function reducer(_state: State, action: Action): State {
   }
 }
 
+function nextProgress(progress: Progress | null, event: ProcessingEvent): Progress | null {
+  if (event.event === 'steps') return { steps: event.steps, started: [] }
+  if (event.event === 'step' && progress) {
+    return { ...progress, started: [...progress.started, event.name] }
+  }
+  return progress
+}
+
 export default function App() {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
+  const [hasUnsavedReview, setHasUnsavedReview] = useState(false)
   const reset = () => dispatch({ type: 'reset' })
   const show = (result: DocumentResult) => dispatch({ type: 'show', result })
+
+  // Also ask before the tab is closed or reloaded.
+  useEffect(() => {
+    if (!hasUnsavedReview) return
+    const ask = (event: Event) => event.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [hasUnsavedReview])
+
+  function leave(action: Action) {
+    if (hasUnsavedReview && !window.confirm('Leave without saving your changes?')) return
+    dispatch(action)
+  }
 
   function choose(file: File) {
     dispatch({ type: 'choose', file, fileUrl: URL.createObjectURL(file) })
@@ -73,7 +106,7 @@ export default function App() {
   async function process(file: File, fileUrl: string) {
     dispatch({ type: 'process', file, fileUrl })
     try {
-      show(await processDocument(file))
+      show(await processDocument(file, (event) => dispatch({ type: 'progress', event })))
     } catch (error) {
       dispatch({ type: 'fail', file, fileUrl, error: errorText(error) })
     }
@@ -101,7 +134,7 @@ export default function App() {
             variant={state.step === 'history' ? 'ghost' : 'secondary'}
             aria-current={state.step === 'history' ? undefined : 'page'}
             disabled={state.step === 'processing'}
-            onClick={reset}
+            onClick={() => leave({ type: 'reset' })}
           >
             New document
           </Button>
@@ -109,7 +142,7 @@ export default function App() {
             variant={state.step === 'history' ? 'secondary' : 'ghost'}
             aria-current={state.step === 'history' ? 'page' : undefined}
             disabled={state.step === 'processing'}
-            onClick={() => dispatch({ type: 'history' })}
+            onClick={() => leave({ type: 'history' })}
           >
             History
           </Button>
@@ -129,6 +162,7 @@ export default function App() {
           <div className="space-y-4">
             <SelectedFile
               file={state.file}
+              progress={state.progress}
               isProcessing={state.step === 'processing'}
               hasFailed={state.step === 'selected' && state.error !== null}
               onProcess={() => void process(state.file, state.fileUrl)}
@@ -145,7 +179,7 @@ export default function App() {
             url={documentFileUrl(state.result.id)}
             fileName={state.result.file_name}
           />
-          <ResultSummary result={state.result} onReset={reset} />
+          <DocumentReview result={state.result} onUnsavedChange={setHasUnsavedReview} />
         </div>
       )}
 
@@ -153,14 +187,5 @@ export default function App() {
 
       {state.step === 'welcome' && state.error && <ErrorAlert message={state.error} />}
     </main>
-  )
-}
-
-function ErrorAlert({ message }: { message: string }) {
-  return (
-    <Alert variant="destructive">
-      <CircleAlertIcon />
-      <AlertDescription>{message}</AlertDescription>
-    </Alert>
   )
 }

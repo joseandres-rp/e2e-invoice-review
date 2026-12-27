@@ -15,11 +15,11 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 
 ## Let a reviewer correct the document type
 
-- **Now:** `process_document()` trusts the classification, so a misclassified file goes through the wrong extraction model.
-- **Improvement:** show the type and its reason in the review screen, and let the reviewer change the type and run extraction again.
+- **Now:** the review screen shows the type and its reason, but the type can't be changed. A misclassified file goes through the wrong extraction model.
+- **Improvement:** let the reviewer change the type and run extraction again.
 - **Best practice:** a person should be able to override a model decision that controls everything after it.
 - **Portfolio value:** demonstrates a real human-in-the-loop workflow that a visitor can try.
-- **Worth doing when:** the review screen exists.
+- **Worth doing when:** a real document is misclassified.
 
 ## Publish the evaluation scripts
 
@@ -29,29 +29,21 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Portfolio value:** recruiters can see how accuracy was measured, which is stronger evidence than a claim in the README.
 - **Worth doing when:** the repository is shared or made public.
 
-## Add the remaining Northstar policy rules
-
-- **Now:** the `validate` step checks VAT ID format and totals only. Samples 05, 07, 09, and 10 have a missing VAT ID, the wrong customer, a missing purchase order, and a duplicate, and none of these is reported as a problem yet.
-- **Improvement:** add the other rules from the client brief to `backend/app/invoices/validation.py`. Ignore spaces when comparing VAT IDs: sample 09 is extracted as `NL 123456782B90`.
-- **Best practice:** business policy stays in plain, deterministic code that is separate from what the models extract.
-- **Portfolio value:** every issue code in the sample manifest would be covered, which shows a complete business requirement.
-- **Worth doing when:** documents can be approved or rejected. Duplicate detection also needs the database.
-
 ## Fill missing fields with a second extraction
 
 - **Now:** a value that Document Intelligence misses stays empty. It did not return the purchase order printed on sample 05 or any line items from the scanned sample 11, and `prebuilt-receipt` has no field for a merchant VAT ID.
 - **Improvement:** add a pipeline step where Azure OpenAI reads the same file and fills only the missing fields, marking where each value came from.
 - **Best practice:** keep one primary source, never overwrite its values silently, and show provenance.
 - **Portfolio value:** shows how to combine two AI services with measurable gains on known gaps.
-- **Worth doing when:** the review screen can show the source of each value. The client brief already asks for this.
+- **Worth doing when:** now that the review screen exists, this is the next step. The client brief already asks for it.
 
-## Measure and override ledger suggestions
+## Measure ledger suggestions
 
-- **Now:** the pipeline suggests one general ledger account per document. The sample manifest has no expected accounts, so results were only judged by hand, and most sample line items are generic ("Facility service item 1"), which leaves the supplier name as the main clue.
-- **Improvement:** add an expected account and realistic line items to the samples, report accuracy, and let the reviewer change the suggestion. Later, suggest an account per line item for mixed purchases.
-- **Best practice:** measure model quality against labelled data, and keep a person responsible for accounting decisions.
-- **Portfolio value:** an accuracy figure with a reproducible evaluation is far more convincing than a demo, and corrections show a complete human-in-the-loop design.
-- **Worth doing when:** the review screen exists, or before publishing any claim about ledger accuracy.
+- **Now:** the reviewer confirms or changes one suggested account per document. The sample manifest has no expected accounts, and most sample line items are generic ("Facility service item 1"), so accuracy was only judged by hand.
+- **Improvement:** add an expected account and realistic line items to the samples, then report accuracy. Compare the suggestions with the accounts reviewers choose. Later, suggest an account per line item for mixed purchases.
+- **Best practice:** measure model quality against labelled data, and learn from corrections.
+- **Portfolio value:** an accuracy figure with a reproducible evaluation is far more convincing than a demo.
+- **Worth doing when:** before publishing any claim about ledger accuracy.
 
 ## Give saved results a version
 
@@ -61,21 +53,13 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Portfolio value:** shows that stored data was designed to outlive the first version of the app.
 - **Worth doing when:** a field of a saved result is renamed or removed. New optional fields don't need it.
 
-## Report progress while a document is processed
-
-- **Now:** one request waits for up to three Azure calls. In our tests that took 7 to 10 seconds, with no sign of which step is running.
-- **Improvement:** stream an event after each pipeline step, so the page can show classification, extraction, and checks as they finish.
-- **Best practice:** long operations should show progress, and results that are ready should not wait for the slowest step.
-- **Portfolio value:** makes the pipeline visible in a demo instead of hiding it behind a spinner.
-- **Worth doing when:** the frontend has a working upload screen and the wait feels too long.
-
 ## Generate the frontend types from the API
 
 - **Now:** `frontend/src/lib/types.ts` repeats the parts of the API response by hand. If a backend field is renamed, TypeScript does not notice and the screen shows "Not found".
 - **Improvement:** generate the types from the OpenAPI schema that FastAPI already publishes at `/openapi.json`.
 - **Best practice:** a contract between two systems should have one source, so a breaking change fails the build instead of the demo.
 - **Portfolio value:** shows end-to-end type safety from Pydantic to React.
-- **Worth doing when:** the full review screen uses most of the response. It needs one more development dependency.
+- **Worth doing when:** the next time the response changes, because the review screen now uses most of it. It needs one more development dependency.
 
 ## Offer a sample document to try
 
@@ -116,3 +100,27 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Best practice:** a list that grows should be filtered by the database, not by the browser.
 - **Portfolio value:** shows query design with an index chosen for a real screen.
 - **Worth doing when:** there are more documents than fit comfortably in one list.
+
+## Record who decided
+
+- **Now:** the app saves when a document was approved or rejected, but not by whom, because it has no login.
+- **Improvement:** add sign-in with Microsoft Entra ID, and save the person with each decision.
+- **Best practice:** an approval should always be traceable to a person.
+- **Portfolio value:** shows identity and access control, which every finance application needs.
+- **Worth doing when:** more than one person uses the app, or before it is hosted publicly.
+
+## Keep the full decision history
+
+- **Now:** only the latest decision is saved. Reopening a document clears its earlier date and reason.
+- **Improvement:** add a table with one row for each correction, approval, rejection, and reopening, and never change those rows.
+- **Best practice:** financial records need an audit trail that shows what changed and when.
+- **Portfolio value:** shows an append-only audit log, a common requirement in accounting software.
+- **Worth doing when:** decisions need to be explained later. It is most useful together with a login.
+
+## Sign in to Azure OpenAI without a key
+
+- **Now:** the backend calls Azure OpenAI with an API key from `backend/.env`. The database already uses Microsoft Entra sign-in.
+- **Improvement:** use `DefaultAzureCredential` for Azure OpenAI too, give each user or app only the role it needs, and turn off key access on the resource.
+- **Best practice:** a key can leak, never expires by itself, and doesn't show who used it. A sign-in is short-lived and can be removed for one person.
+- **Portfolio value:** shows one passwordless approach across all Azure services, a common security requirement in companies.
+- **Worth doing when:** the app is hosted or shared with other developers. It needs no new package, because `azure-identity` is already installed.

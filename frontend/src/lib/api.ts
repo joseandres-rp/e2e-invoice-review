@@ -1,15 +1,37 @@
 import { API_BASE_URL } from '@/lib/env'
-import type { DocumentResult, DocumentSummary } from '@/lib/types'
+import type {
+  DocumentResult,
+  DocumentSummary,
+  LedgerAccount,
+  ProcessingEvent,
+  ReviewFields,
+} from '@/lib/types'
 
 const DOCUMENTS_URL = `${API_BASE_URL}/api/documents`
 
 /** A failure whose message can be shown to the user. */
 export class ApiError extends Error {}
 
-export function processDocument(file: File): Promise<DocumentResult> {
+/** Process a file. The server sends one JSON object per line, so each step is reported live. */
+export async function processDocument(
+  file: File,
+  onEvent: (event: ProcessingEvent) => void,
+): Promise<DocumentResult> {
   const body = new FormData()
   body.append('file', file)
-  return request(`${DOCUMENTS_URL}/process`, { method: 'POST', body })
+  const response = await send(`${DOCUMENTS_URL}/process`, { method: 'POST', body })
+
+  try {
+    for await (const line of readLines(response)) {
+      const event = JSON.parse(line) as ProcessingEvent
+      if (event.event === 'done') return event.document
+      if (event.event === 'error') throw new ApiError(event.message)
+      onEvent(event)
+    }
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+  }
+  throw new ApiError('The connection was lost while processing. Try again.')
 }
 
 export function listDocuments(): Promise<DocumentSummary[]> {
@@ -20,8 +42,35 @@ export function getDocument(id: string): Promise<DocumentResult> {
   return request(`${DOCUMENTS_URL}/${id}`)
 }
 
+export function saveReview(
+  id: string,
+  fields: ReviewFields,
+  ledgerAccount: string,
+): Promise<DocumentResult> {
+  return request(
+    `${DOCUMENTS_URL}/${id}/review`,
+    json('PUT', { fields, ledger_account: ledgerAccount }),
+  )
+}
+
+export function approveDocument(id: string): Promise<DocumentResult> {
+  return request(`${DOCUMENTS_URL}/${id}/approve`, { method: 'POST' })
+}
+
+export function rejectDocument(id: string, reason: string): Promise<DocumentResult> {
+  return request(`${DOCUMENTS_URL}/${id}/reject`, json('POST', { reason }))
+}
+
+export function reopenDocument(id: string): Promise<DocumentResult> {
+  return request(`${DOCUMENTS_URL}/${id}/reopen`, { method: 'POST' })
+}
+
 export async function deleteDocument(id: string): Promise<void> {
-  await request(`${DOCUMENTS_URL}/${id}`, { method: 'DELETE' })
+  await send(`${DOCUMENTS_URL}/${id}`, { method: 'DELETE' })
+}
+
+export function listLedgerAccounts(): Promise<LedgerAccount[]> {
+  return request(`${API_BASE_URL}/api/ledger-accounts`)
 }
 
 export function documentFileUrl(id: string): string {
@@ -33,19 +82,39 @@ export function errorText(error: unknown): string {
 }
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const response = await send(url, options)
+  const data: unknown = await response.json().catch(() => null)
+  if (data === null) throw new ApiError(errorMessage(data))
+  return data as T
+}
+
+/** Send a request, and turn every failure into a message for the user. */
+async function send(url: string, options?: RequestInit): Promise<Response> {
   let response: Response
   try {
     response = await fetch(url, options)
   } catch {
     throw new ApiError("Can't reach the server. Check that the backend is running.")
   }
+  if (!response.ok) throw new ApiError(errorMessage(await response.json().catch(() => null)))
+  return response
+}
 
-  if (response.status === 204) return undefined as T
-  const data: unknown = await response.json().catch(() => null)
-  if (!response.ok || data === null) {
-    throw new ApiError(errorMessage(data))
+function json(method: string, body: unknown): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+}
+
+async function* readLines(response: Response): AsyncGenerator<string> {
+  if (!response.body) return
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) return
+    const lines = (buffer + value).split('\n')
+    buffer = lines.pop() ?? ''
+    yield* lines
   }
-  return data as T
 }
 
 function errorMessage(data: unknown): string {

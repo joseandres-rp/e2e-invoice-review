@@ -7,6 +7,7 @@ class LedgerStep(Step[LedgerClassification]):
     """Suggest a general ledger account."""
 
     name = "ledger"
+    label = "Suggesting a ledger account"
     requires = (NormalizeStep,)
 
     async def run(self, context: PipelineContext) -> LedgerClassification:

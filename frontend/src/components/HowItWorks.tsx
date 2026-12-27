@@ -15,9 +15,9 @@ const STEPS = [
   },
   {
     icon: ClipboardCheckIcon,
-    title: 'Get the result',
+    title: 'Review and decide',
     description:
-      'See the key details, the checks, and a suggested ledger account. Find it again in the history.',
+      'Correct what was misread, confirm the ledger account, then approve or reject. It stays in the history.',
   },
 ]
 
