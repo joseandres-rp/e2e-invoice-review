@@ -12,11 +12,11 @@ Tutorial: <https://learn.datalumina.com/docs/invoice-review>
 - A fictional 13-document multilingual corpus
 - Safe environment templates
 - Exact dependency pins and lockfiles
-- A FastAPI backend that classifies, extracts, checks, and suggests a ledger account
-- A React frontend to upload a document and see the result
+- A FastAPI backend that classifies, extracts, checks, suggests a ledger account, and saves the result
+- A React frontend to preview and process a document, and to open or delete earlier ones in the history
 - Bicep files and GitHub Actions pipelines for an Azure SQL database, described in [infrastructure](infrastructure/README.md)
 
-Saving reviews, approval, and history are not built yet. [The build-along guide](docs/build-along.md) describes every step so far.
+Corrections, approval, and rejection are not built yet. [The build-along guide](docs/build-along.md) describes every step so far.
 
 ## Prerequisites
 
@@ -24,6 +24,7 @@ Saving reviews, approval, and history are not built yet. [The build-along guide]
 - uv
 - Node.js 24 or newer, or 22.13 or newer within version 22
 - pnpm 12
+- Azure CLI, signed in with `az login`, to reach the database
 
 ## Install
 
@@ -36,6 +37,13 @@ pnpm install --frozen-lockfile
 ```
 
 Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, then add your own Azure values to the backend file. The backend file contains only Azure provider configuration; the frontend file contains `VITE_API_BASE_URL`.
+
+Deploy the database and allow your computer through its firewall with [the infrastructure guide](infrastructure/README.md), then create its table once:
+
+```bash
+cd backend
+uv run --locked --no-sync python -m scripts.create_tables
+```
 
 ## Run
 
@@ -50,7 +58,7 @@ cd frontend
 pnpm run dev
 ```
 
-Open `http://localhost:5173`. Every processed document costs Azure calls.
+Open `http://localhost:5173`. Every processed document costs Azure calls. Results are saved in Azure SQL, and the original files in `backend/data/documents/` on your computer. The first request can take a minute while the database wakes up.
 
 ## Verify the installation
 

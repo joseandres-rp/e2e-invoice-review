@@ -53,21 +53,13 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Portfolio value:** an accuracy figure with a reproducible evaluation is far more convincing than a demo, and corrections show a complete human-in-the-loop design.
 - **Worth doing when:** the review screen exists, or before publishing any claim about ledger accuracy.
 
-## Store and reload typed step results
+## Give saved results a version
 
-- **Now:** `StepResults.to_json()` turns the output of every step into plain JSON, but there is no single call that loads it back into the Pydantic models.
-- **Improvement:** when saving to the database, store each step result with its step name and a schema version, and load it with the model of that step.
-- **Best practice:** stored data should be validated when it is read, and old records should stay readable after a step changes.
-- **Portfolio value:** shows that an extensible design was carried through to storage, including how it copes with change.
-- **Worth doing when:** results are saved in Azure SQL.
-
-## Save reviews and show their history
-
-- **Now:** the API returns the result once and keeps nothing. Closing the page loses it, and processing the file again costs new Azure calls.
-- **Improvement:** save each result in Azure SQL, with endpoints to list, open, decide on, and delete a review.
-- **Best practice:** a paid result should be stored once, and a financial decision should leave a record of who approved what.
-- **Portfolio value:** turns a processing endpoint into a complete review workflow, with database design a recruiter can inspect.
-- **Worth doing when:** next. The client brief asks for history, decisions, and duplicate detection, and all three need stored data.
+- **Now:** each result is saved as the complete API response and checked against the Pydantic model when it is opened. If that model changes in an incompatible way, older documents can no longer be opened.
+- **Improvement:** store a version number with each result, and convert older versions when they are read.
+- **Best practice:** old records should stay readable after the code changes.
+- **Portfolio value:** shows that stored data was designed to outlive the first version of the app.
+- **Worth doing when:** a field of a saved result is renamed or removed. New optional fields don't need it.
 
 ## Report progress while a document is processed
 
@@ -108,3 +100,19 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Best practice:** a known limit should raise a warning before it causes an outage.
 - **Portfolio value:** shows cost and availability were considered, not only deployment.
 - **Worth doing when:** the app is used often enough to come near the limit. Check what the alert costs first.
+
+## Keep original files in Azure Blob Storage
+
+- **Now:** the originals are in a folder on one computer. Another computer shows the same history, but can't open the files.
+- **Improvement:** store them in a private Blob Storage container defined in Bicep, with Microsoft Entra sign-in.
+- **Best practice:** the record and its evidence should have the same lifetime, access rules, and backups.
+- **Portfolio value:** completes the cloud storage design next to the database, without passwords or public links.
+- **Worth doing when:** the app is used from more than one computer, or is hosted.
+
+## Search and page through the history
+
+- **Now:** the history shows the 100 newest documents. Older ones are saved but can't be reached from the screen.
+- **Improvement:** add search by supplier or number, a filter for failed checks, and pages.
+- **Best practice:** a list that grows should be filtered by the database, not by the browser.
+- **Portfolio value:** shows query design with an index chosen for a real screen.
+- **Worth doing when:** there are more documents than fit comfortably in one list.

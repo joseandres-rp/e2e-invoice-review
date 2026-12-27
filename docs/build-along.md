@@ -507,4 +507,58 @@ Follow [the infrastructure guide](../infrastructure/README.md) to preview, deplo
 - [ ] The `sandbox` environment requires a reviewer and allows only `main`.
 - [ ] The deployment workflow waits for approval, then succeeds.
 
+## Slice: save, preview, and history
+
+### Outcome
+
+The chosen file is shown before it is processed. Every processed document is saved in Azure SQL with its original file on the local disk. A history lists the saved documents, opens them without new AI calls, and deletes them after a confirmation.
+
+### Why
+
+- **One table.** A result is always saved and opened as a whole, so the complete response is stored as JSON. The few values the list needs are also normal columns.
+- **The database is checked first.** It sleeps when idle and takes up to a minute to wake. Checking it before the AI calls means an unreachable database never wastes paid work.
+- **No connection pool.** We measured that the driver's pooled connections stay open when idle. The database would never sleep and would use up its free allowance. Opening a new connection each time was just as fast here, under a second.
+- **Nothing half-saved.** If processing or saving fails, the stored file is removed.
+- **File names from users are never used as paths.** Files on disk are named after the document ID.
+- **No database password.** The backend uses your `az login`.
+- **`mssql-python` with plain SQL** replaces SQLAlchemy. With five short queries, an object mapper would add more than it saves.
+
+### Important locations
+
+- `backend/app/invoices/schema.sql`: the table and its rules
+- `backend/app/services/azure_sql.py`: connections, sign-in, and waiting for the database to wake
+- `backend/app/invoices/repository.py`: all SQL
+- `backend/app/invoices/service.py`: the workflow, including clean-up after a failure
+- `backend/app/invoices/routes.py`: process, list, open, download, and delete
+- `frontend/src/components/DocumentPreview.tsx`: the file preview
+- `frontend/src/components/HistoryList.tsx`: the history
+
+### Commands
+
+Allow your computer through the firewall first, as described in [the infrastructure guide](../infrastructure/README.md). Add `AZURE_SQL_SERVER` and `AZURE_SQL_DATABASE` to `backend/.env`, then:
+
+```bash
+az login
+cd backend
+uv sync --locked
+uv run --locked --no-sync python -m scripts.create_tables
+uv run --locked --no-sync ruff check app scripts
+```
+
+The delete dialog was added once with `pnpm dlx shadcn@latest add alert-dialog`.
+
+### What you should observe
+
+- Choosing a PDF or an image shows it beside the **Process document** button, before anything is sent.
+- After processing, the document is in the history, also after reloading the page.
+- Opening it from the history is quick and makes no AI calls.
+- Deleting it removes the row and the file in `backend/data/documents/`.
+- Running `create_tables` again changes nothing.
+
+### Checkpoint
+
+- [ ] An invoice and a receipt can be previewed, processed, and found again in the history.
+- [ ] Deleting asks for confirmation and removes the file.
+- [ ] With the database unreachable, processing stops before any AI call.
+
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).

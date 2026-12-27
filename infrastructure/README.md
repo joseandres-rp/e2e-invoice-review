@@ -55,7 +55,7 @@ az sql server firewall-rule create --resource-group rg-invoice-review-sandbox --
 
 Run it again with the same name when your address changes. This rule is not in Bicep, because it is personal and changes often.
 
-To test the connection, open the database in the Azure portal, choose **Query editor**, sign in with Microsoft Entra, and run `SELECT 1`. The database sleeps after 15 idle minutes, so the first attempt can be slow or fail once.
+To test the connection, open the database in the Azure portal, choose **Query editor**, sign in with Microsoft Entra, and run `SELECT 1`. The database sleeps after 60 idle minutes, so the first attempt can be slow or fail once.
 
 ## 3. Connect GitHub
 

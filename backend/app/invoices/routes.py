@@ -1,65 +1,52 @@
-"""HTTP endpoint that runs one document through the pipeline."""
+"""HTTP endpoints for processing documents and for their history."""
 
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from typing import Self
+from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Request, UploadFile
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, Request, UploadFile
+from fastapi.responses import FileResponse
 
+from app.invoices.models import DocumentResponse, DocumentSummary
+from app.invoices.service import DocumentService
 from app.invoices.upload import read_upload
-from app.invoices.validation import ValidationCheck
-from app.pipelines.document_classification import DocumentClassification
-from app.pipelines.document_processing import process_document
-from app.pipelines.ledger_classification import LedgerClassification
-from app.pipelines.pipeline import StepResults
-from app.pipelines.steps import (
-    ClassifyStep,
-    ExtractStep,
-    LedgerStep,
-    NormalizeStep,
-    ValidateStep,
-)
-from app.schemas.financial_document.model import FinancialDocument
-from app.schemas.invoice.model import Invoice
-from app.schemas.receipt.model import Receipt
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 
 
-class DocumentResponse(BaseModel):
-    """The contract with the frontend. For `other`, everything after `classification` is empty."""
+def get_service(request: Request) -> DocumentService:
+    return request.app.state.documents
 
-    file_name: str
-    classification: DocumentClassification
-    extracted: Invoice | Receipt | None
-    document: FinancialDocument | None
-    checks: list[ValidationCheck]
-    ledger: LedgerClassification | None
 
-    @classmethod
-    def from_results(cls, file_name: str, results: StepResults) -> Self:
-        return cls(
-            file_name=file_name,
-            classification=results.get(ClassifyStep),
-            extracted=results.find(ExtractStep),
-            document=results.find(NormalizeStep),
-            checks=results.find(ValidateStep) or [],
-            ledger=results.find(LedgerStep),
-        )
+Service = Annotated[DocumentService, Depends(get_service)]
 
 
 @router.post("/process")
-async def process(request: Request, file: UploadFile) -> DocumentResponse:
-    """Classify, extract, normalize, and check one PDF, PNG, or JPEG of at most 4 MB."""
+async def process(file: UploadFile, service: Service) -> DocumentResponse:
+    """Classify, extract, normalize, check, and save one PDF, PNG, or JPEG of at most 4 MB."""
     content, extension = await read_upload(file)
+    return await service.process(file.filename or f"document{extension}", content, extension)
 
-    # The Azure services read from a path. The folder is deleted when the request ends.
-    with TemporaryDirectory() as folder:
-        path = Path(folder) / f"document{extension}"
-        path.write_bytes(content)
-        results = await process_document(
-            path, request.app.state.openai, request.app.state.document_intelligence
-        )
 
-    return DocumentResponse.from_results(file.filename or path.name, results)
+@router.get("")
+def list_documents(service: Service) -> list[DocumentSummary]:
+    """List the most recently processed documents, newest first."""
+    return service.list_recent()
+
+
+@router.get("/{document_id}")
+def get_document(document_id: UUID, service: Service) -> DocumentResponse:
+    return service.get(document_id)
+
+
+@router.get("/{document_id}/file")
+def get_document_file(document_id: UUID, service: Service) -> FileResponse:
+    """Return the original file, to show in the browser."""
+    return FileResponse(
+        service.get_file(document_id), headers={"X-Content-Type-Options": "nosniff"}
+    )
+
+
+@router.delete("/{document_id}", status_code=204)
+def delete_document(document_id: UUID, service: Service) -> None:
+    """Delete the saved result and the original file. This can't be undone."""
+    service.delete(document_id)

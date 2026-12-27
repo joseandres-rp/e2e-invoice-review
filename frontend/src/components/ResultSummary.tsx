@@ -12,13 +12,8 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { formatDate, formatMoney } from '@/lib/format'
-import type { CheckStatus, DocumentResult, DocumentType, FinancialDocument } from '@/lib/types'
-
-const TYPE_LABELS: Record<DocumentType, string> = {
-  invoice: 'Invoice',
-  receipt: 'Receipt',
-  other: 'Not supported',
-}
+import { TYPE_LABELS } from '@/lib/labels'
+import type { CheckStatus, DocumentResult, FinancialDocument } from '@/lib/types'
 
 const CHECK_LABELS: Record<string, string> = {
   vendor_vat_id: 'Supplier VAT ID',

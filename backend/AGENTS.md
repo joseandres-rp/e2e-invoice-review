@@ -28,7 +28,7 @@ backend/
 │   ├── document_review/     # Provider-independent review and reconciliation
 │   ├── correction_email/    # Eligibility and provider-independent draft models
 │   └── providers/           # Azure SDK adapters; SDK types stop here
-├── scripts/                 # Explicit provider checks and corpus evaluations
+├── scripts/                 # Database setup, explicit provider checks, and corpus evaluations
 ├── pyproject.toml
 └── uv.lock
 ```
@@ -39,7 +39,8 @@ Do not create empty architectural layers before the tutorial reaches them.
 
 - Routes own HTTP parsing, response models, and status-code translation.
 - Services orchestrate the user workflow and depend on explicit interfaces.
-- Repositories own `mssql-python` and all SQL. Always pass values as query parameters, never by building SQL text.
+- Repositories own `mssql-python` and all SQL. Always pass values as query parameters, never by building SQL text. Change the table in `app/invoices/schema.sql`, which must stay safe to run again.
+- Connections come from `app/services/azure_sql.py`, one per operation. They sign in with Microsoft Entra; never add a SQL password. Keep connection pooling off, or the database never sleeps.
 - Provider adapters are the only modules allowed to expose third-party SDK types.
 - Deterministic validation and reconciliation remain separate from AI extraction or generation.
 - Keep public functions typed and modules focused. Prefer dataclasses, enums, `pathlib`, and other standard-library capabilities over helper packages.

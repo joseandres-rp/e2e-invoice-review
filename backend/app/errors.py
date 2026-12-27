@@ -41,3 +41,15 @@ class ProviderError(AppError):
     status_code = 502
     code = "provider_error"
     message = "The document service is unavailable. Try again later."
+
+
+class DocumentNotFoundError(AppError):
+    status_code = 404
+    code = "document_not_found"
+    message = "This document is no longer in the history."
+
+
+class DatabaseUnavailableError(AppError):
+    status_code = 503
+    code = "database_unavailable"
+    message = "The database is unavailable. Try again in a minute."

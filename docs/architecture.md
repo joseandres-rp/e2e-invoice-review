@@ -7,6 +7,7 @@ Invoice Review is being built as a small local full-stack application. This page
 - Provider adapters normalize Azure responses before data reaches the domain.
 - Deterministic invoice and receipt rules remain separate from model extraction.
 - Routes own HTTP concerns, a service owns orchestration, and a repository owns Azure SQL access.
+- Results are stored in Azure SQL as one row per document. The original files stay in `backend/data/documents/` on the local disk, named after the document ID.
 - Environment values are read through one backend settings module and one frontend environment module.
 - A person approves, rejects, or requests a supplier correction after seeing evidence and uncertainty.
 

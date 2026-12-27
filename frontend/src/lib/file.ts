@@ -3,6 +3,10 @@ const ACCEPTED_TYPES = ['application/pdf', 'image/png', 'image/jpeg']
 
 export const ACCEPT = ACCEPTED_TYPES.join(',')
 
+export function isImage(fileName: string): boolean {
+  return /\.(png|jpe?g)$/i.test(fileName)
+}
+
 /** Explain why a file cannot be sent, or return null. The backend checks again. */
 export function fileProblem(file: File): string | null {
   if (!ACCEPTED_TYPES.includes(file.type)) return 'Choose a PDF, PNG, or JPEG file.'

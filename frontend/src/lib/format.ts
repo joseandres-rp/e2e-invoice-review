@@ -13,6 +13,13 @@ export function formatDate(isoDate: string): string {
   )
 }
 
+/** A moment in the reader's own time zone. */
+export function formatDateTime(isoDateTime: string): string {
+  return new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' }).format(
+    new Date(isoDateTime),
+  )
+}
+
 export function formatFileSize(bytes: number): string {
   const megabytes = bytes / (1024 * 1024)
   return megabytes >= 1 ? `${megabytes.toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`

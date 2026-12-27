@@ -8,6 +8,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 # Fixed application configuration: the same everywhere, so not in the environment.
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 FRONTEND_ORIGIN = "http://localhost:5173"
+DOCUMENTS_DIR = BACKEND_DIR / "data" / "documents"
 
 
 class Settings(BaseSettings):
@@ -23,6 +24,9 @@ class Settings(BaseSettings):
     azure_openai_endpoint: str
     azure_openai_deployment: str
     azure_openai_api_key: str
+
+    azure_sql_server: str
+    azure_sql_database: str
 
 
 @lru_cache

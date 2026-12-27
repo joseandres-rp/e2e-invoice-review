@@ -17,7 +17,7 @@ const STEPS = [
     icon: ClipboardCheckIcon,
     title: 'Get the result',
     description:
-      'See the key details, which checks passed or failed, and a suggested ledger account.',
+      'See the key details, the checks, and a suggested ledger account. Find it again in the history.',
   },
 ]
 
