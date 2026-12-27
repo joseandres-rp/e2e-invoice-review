@@ -27,13 +27,13 @@ You become the administrator of the SQL server. Your details are passed on the c
 Preview first. It must show two resources to create and none to change or delete:
 
 ```powershell
-az deployment group what-if --resource-group rg-invoice-review-sandbox --template-file infrastructure/main.bicep --parameters '@infrastructure/main.parameters.json' --parameters sqlAdministratorLogin=$login sqlAdministratorObjectId=$objectId
+az deployment group what-if --name infra-invoice-review-sandbox-manual --resource-group rg-invoice-review-sandbox --template-file infrastructure/main.bicep --parameters '@infrastructure/main.parameters.json' --parameters sqlAdministratorLogin=$login sqlAdministratorObjectId=$objectId
 ```
 
 Then deploy, in the same terminal:
 
 ```powershell
-az deployment group create --resource-group rg-invoice-review-sandbox --template-file infrastructure/main.bicep --parameters '@infrastructure/main.parameters.json' --parameters sqlAdministratorLogin=$login sqlAdministratorObjectId=$objectId --query properties.outputs
+az deployment group create --name infra-invoice-review-sandbox-manual --resource-group rg-invoice-review-sandbox --template-file infrastructure/main.bicep --parameters '@infrastructure/main.parameters.json' --parameters sqlAdministratorLogin=$login sqlAdministratorObjectId=$objectId --query properties.outputs
 ```
 
 The first free database fixes the region for every later free database in the subscription. This group is in UK South.
@@ -121,7 +121,7 @@ az ad app federated-credential create --id $appId --parameters "@$env:TEMP\$name
 
 For the other trust, use `github-main` and `"${prefix}:ref:refs/heads/main"`.
 
-GitHub documents the numeric format for branches only, so the environment subject is not confirmed yet. If a sign-in step fails, nothing is deployed, and its log shows the subject to copy.
+GitHub documents the numeric format for branches only, but the environment subject above works too. If a sign-in step fails, nothing is deployed, and its log shows the subject to copy.
 
 ### Add the secrets
 
@@ -140,9 +140,11 @@ The repository is public, so its workflow logs are public too. GitHub hides the 
 ## What the pipelines do
 
 - **Infrastructure check** runs on pull requests. It lints and builds the Bicep files and has no access to Azure.
-- **Infrastructure deploy** runs when these files change on `main`, or by hand. The `preview` job shows what would change. The `deploy` job then waits until you approve it.
+- **Infrastructure deploy** runs when these files change on `main`, or by hand. The **Preview the Azure changes** job shows what would change. The **Deploy to Azure** job then waits until you approve it.
 
-`main` only accepts pull requests, so every change goes through the check first. To approve a deployment, open the run under **Actions**, read the log of the `preview` job, then choose **Review deployments**. If Azure was changed while the run was waiting, reject it and run the workflow again for a fresh preview.
+In Azure, open **Deployments** in the resource group. `infra-invoice-review-sandbox-12` is workflow run 12, and `infra-invoice-review-sandbox-12-sql` is its SQL module.
+
+`main` only accepts pull requests, so every change goes through the check first. To approve a deployment, open the run under **Actions**, read the log of the **Preview the Azure changes** job, then choose **Review deployments**. If Azure was changed while the run was waiting, reject it and run the workflow again for a fresh preview.
 
 ## Clean up
 

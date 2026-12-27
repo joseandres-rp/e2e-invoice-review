@@ -22,6 +22,7 @@ param sqlAdministratorLogin string
 param sqlAdministratorObjectId string
 
 module sql 'modules/sql.bicep' = {
+  name: '${deployment().name}-sql'
   params: {
     location: location
     serverName: sqlServerName

@@ -20,11 +20,13 @@ concurrency:
 
 env:
   RESOURCE_GROUP: rg-invoice-review-sandbox
+  DEPLOYMENT_NAME: infra-invoice-review-sandbox-${{ github.run_number }}
   SQL_ADMINISTRATOR_LOGIN: ${{ secrets.SQL_ADMINISTRATOR_LOGIN }}
   SQL_ADMINISTRATOR_OBJECT_ID: ${{ secrets.SQL_ADMINISTRATOR_OBJECT_ID }}
 
 jobs:
   preview:
+    name: Preview the Azure changes
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -32,31 +34,35 @@ jobs:
       run:
         working-directory: infrastructure
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Install Bicep
         run: az bicep install --version v0.50.24
 
-      - name: Lint
+      - name: Lint the Bicep files
         run: az bicep lint --file main.bicep
 
-      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Preview
+      - name: Preview the changes with what-if
         run: >
           az deployment group what-if
+          --name "$DEPLOYMENT_NAME"
           --resource-group "$RESOURCE_GROUP"
           --template-file main.bicep
           --parameters @main.parameters.json
           --parameters sqlAdministratorLogin="$SQL_ADMINISTRATOR_LOGIN" sqlAdministratorObjectId="$SQL_ADMINISTRATOR_OBJECT_ID"
 
   deploy:
+    name: Deploy to Azure
     needs: preview
     # Waits here until a reviewer of this environment has read the preview and approves.
     environment: sandbox
@@ -67,23 +73,26 @@ jobs:
       run:
         working-directory: infrastructure
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Install Bicep
         run: az bicep install --version v0.50.24
 
-      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Deploy
+      - name: Deploy the Bicep files
         run: >
           az deployment group create
           --mode Incremental
+          --name "$DEPLOYMENT_NAME"
           --resource-group "$RESOURCE_GROUP"
           --template-file main.bicep
           --parameters @main.parameters.json
