@@ -12,3 +12,7 @@ samples/sample-invoice.pdf
 frontend/node_modules/
 frontend/dist/
 playground/
+
+# Local notes, never published. The hook in .githooks also refuses them.
+docs/build-along.md
+docs/improvements.md

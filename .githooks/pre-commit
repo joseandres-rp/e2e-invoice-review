@@ -1,0 +1,14 @@
+#!/bin/sh
+# Refuses to commit files that must stay on this computer, even after `git add -f`.
+# Removing them from the repository is allowed.
+files=$(git diff --cached --name-only --no-renames --diff-filter=d -- \
+  ':(icase)playground' \
+  ':(icase)docs/build-along.md' \
+  ':(icase)docs/improvements.md')
+
+if [ -n "$files" ]; then
+  echo "Commit refused. These files must stay on this computer:" >&2
+  echo "$files" >&2
+  echo "Unstage them with: git restore --staged <file>" >&2
+  exit 1
+fi

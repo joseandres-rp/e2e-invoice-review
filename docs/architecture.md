@@ -1,6 +1,6 @@
 # Starter project architecture
 
-This page describes the starter project: a small local full-stack application built from the [client brief](client-brief.md). [The build-along guide](build-along.md) records what exists so far. Plans to expand the project beyond the starter will have their own documentation.
+This page describes the starter project: a small local full-stack application built from the [client brief](client-brief.md). Plans to expand the project beyond the starter will have their own documentation.
 
 ## Boundaries
 
