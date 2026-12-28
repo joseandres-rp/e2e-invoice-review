@@ -18,6 +18,45 @@ param sqlDatabaseName string
 @maxLength(24)
 param storageAccountName string
 
+@description('Name of the container app that hosts the project.')
+@minLength(2)
+@maxLength(32)
+param containerAppName string
+
+@description('Name of the shared Container Apps environment.')
+@minLength(2)
+@maxLength(32)
+param containerAppsEnvironmentName string
+
+@description('Resource group of the shared Container Apps environment.')
+@minLength(1)
+@maxLength(90)
+param containerAppsEnvironmentResourceGroupName string
+
+@description('Name of the managed identity the app signs in with. access.bicep creates it.')
+@minLength(3)
+@maxLength(128)
+param appIdentityName string
+
+@description('Name of the Foundry resource that reads documents and runs the model.')
+@minLength(2)
+@maxLength(64)
+param foundryName string
+
+@description('Name of the model deployment in the Foundry resource.')
+@minLength(1)
+@maxLength(64)
+param modelDeploymentName string
+
+@description('Container image to run. The pipeline passes the one that is running. The default is a sample page from Microsoft.')
+param containerImage string = 'mcr.microsoft.com/k8se/quickstart:latest'
+
+@description('Port the container listens on. It belongs to the image, so pass both together.')
+param containerPort int = 80
+
+@description('Client ID of the Microsoft Entra app that people sign in to. Without it, the container app is not deployed. Pass it when deploying; never commit it.')
+param loginClientId string = ''
+
 @description('Sign-in name of the Microsoft Entra user who administers the SQL server. Pass it when deploying; never commit it.')
 param sqlAdministratorLogin string
 
@@ -45,6 +84,30 @@ module storage 'modules/storage.bicep' = {
   }
 }
 
+// The app never exists without its login. It also needs the identity from access.bicep.
+module containerApp 'modules/container-app.bicep' = if (!empty(loginClientId)) {
+  name: '${deployment().name}-container-app'
+  params: {
+    location: location
+    name: containerAppName
+    environmentName: containerAppsEnvironmentName
+    environmentResourceGroupName: containerAppsEnvironmentResourceGroupName
+    identityName: appIdentityName
+    image: containerImage
+    port: containerPort
+    loginClientId: loginClientId
+    settings: [
+      { name: 'AZURE_SQL_SERVER', value: sql.outputs.serverAddress }
+      { name: 'AZURE_SQL_DATABASE', value: sql.outputs.databaseName }
+      { name: 'AZURE_STORAGE_ENDPOINT', value: storage.outputs.blobEndpoint }
+      // Built from the name, so the pipeline needs no role on the Foundry resource.
+      { name: 'AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT', value: 'https://${foundryName}.services.ai.azure.com/' }
+      { name: 'AZURE_OPENAI_ENDPOINT', value: 'https://${foundryName}.openai.azure.com/openai/v1' }
+      { name: 'AZURE_OPENAI_DEPLOYMENT', value: modelDeploymentName }
+    ]
+  }
+}
+
 @description('Address the backend connects to.')
 output sqlServerAddress string = sql.outputs.serverAddress
 
@@ -53,3 +116,6 @@ output sqlDatabaseName string = sql.outputs.databaseName
 
 @description('Address of the file storage, for the backend.')
 output storageEndpoint string = storage.outputs.blobEndpoint
+
+@description('Address people open in the browser.')
+output appUrl string = containerApp.?outputs.appUrl ?? ''

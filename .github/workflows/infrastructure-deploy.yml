@@ -25,6 +25,8 @@ concurrency:
 env:
   RESOURCE_GROUP: rg-invoice-review-sandbox
   DEPLOYMENT_NAME: infra-invoice-review-sandbox-${{ github.run_number }}
+  CONTAINER_APP: ca-invoice-review-sandbox
+  LOGIN_CLIENT_ID: ${{ secrets.LOGIN_CLIENT_ID }}
   SQL_ADMINISTRATOR_LOGIN: ${{ secrets.SQL_ADMINISTRATOR_LOGIN }}
   SQL_ADMINISTRATOR_OBJECT_ID: ${{ secrets.SQL_ADMINISTRATOR_OBJECT_ID }}
 
@@ -56,6 +58,15 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      # Keeps the released app in place. The first time, it leaves the sample page of main.bicep.
+      - name: Find the image that is running
+        run: |
+          running=$(az containerapp list --resource-group "$RESOURCE_GROUP" --query "[?name=='$CONTAINER_APP'] | [0].[properties.template.containers[0].image, properties.configuration.ingress.targetPort]" --output tsv)
+          if [ -n "$running" ]; then
+            mapfile -t values <<< "$running"
+            echo "IMAGE_PARAMETERS=containerImage=${values[0]} containerPort=${values[1]}" >> "$GITHUB_ENV"
+          fi
+
       - name: Preview the changes with what-if
         run: >
           az deployment group what-if
@@ -63,7 +74,7 @@ jobs:
           --resource-group "$RESOURCE_GROUP"
           --template-file main.bicep
           --parameters @main.parameters.json
-          --parameters sqlAdministratorLogin="$SQL_ADMINISTRATOR_LOGIN" sqlAdministratorObjectId="$SQL_ADMINISTRATOR_OBJECT_ID"
+          --parameters sqlAdministratorLogin="$SQL_ADMINISTRATOR_LOGIN" sqlAdministratorObjectId="$SQL_ADMINISTRATOR_OBJECT_ID" loginClientId="$LOGIN_CLIENT_ID" $IMAGE_PARAMETERS
 
   deploy:
     name: Deploy to Azure
@@ -92,6 +103,15 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      # Keeps the released app in place. The first time, it leaves the sample page of main.bicep.
+      - name: Find the image that is running
+        run: |
+          running=$(az containerapp list --resource-group "$RESOURCE_GROUP" --query "[?name=='$CONTAINER_APP'] | [0].[properties.template.containers[0].image, properties.configuration.ingress.targetPort]" --output tsv)
+          if [ -n "$running" ]; then
+            mapfile -t values <<< "$running"
+            echo "IMAGE_PARAMETERS=containerImage=${values[0]} containerPort=${values[1]}" >> "$GITHUB_ENV"
+          fi
+
       - name: Deploy the Bicep files
         run: >
           az deployment group create
@@ -100,5 +120,5 @@ jobs:
           --resource-group "$RESOURCE_GROUP"
           --template-file main.bicep
           --parameters @main.parameters.json
-          --parameters sqlAdministratorLogin="$SQL_ADMINISTRATOR_LOGIN" sqlAdministratorObjectId="$SQL_ADMINISTRATOR_OBJECT_ID"
+          --parameters sqlAdministratorLogin="$SQL_ADMINISTRATOR_LOGIN" sqlAdministratorObjectId="$SQL_ADMINISTRATOR_OBJECT_ID" loginClientId="$LOGIN_CLIENT_ID" $IMAGE_PARAMETERS
           --query properties.outputs
