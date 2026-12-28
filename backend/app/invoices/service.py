@@ -3,7 +3,6 @@
 import asyncio
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
-from pathlib import Path
 from uuid import UUID, uuid4
 
 from app.accounting.catalog import LedgerAccount
@@ -11,12 +10,10 @@ from app.correction_email.draft import CorrectionEmail, draft_correction_email
 from app.correction_email.eligibility import find_supplier_issues
 from app.errors import (
     ApprovalBlockedError,
-    DocumentNotFoundError,
     NothingToCorrectError,
     NotReviewableError,
     StatusChangedError,
 )
-from app.invoices import storage
 from app.invoices.merge import find_conflicts
 from app.invoices.models import (
     DocumentRecord,
@@ -32,6 +29,8 @@ from app.invoices.models import (
 )
 from app.invoices.repository import DocumentRepository
 from app.invoices.review import ReviewInput, apply_fields, changed_fields, read_fields
+from app.invoices.storage import DocumentStorage
+from app.invoices.upload import MEDIA_TYPES
 from app.invoices.validation import validate_document
 from app.pipelines.document_processing import DOCUMENT_PIPELINE
 from app.pipelines.pipeline import PipelineContext, StepResults
@@ -43,11 +42,12 @@ from app.pipelines.steps import (
     ValidateStep,
 )
 from app.schemas.common import Language
+from app.services.azure_blob import BlobStorageService
 from app.services.azure_document_intelligence import DocumentIntelligenceService
 from app.services.azure_openai import OpenAIService
 from app.services.azure_sql import AzureSqlService
 
-CONNECT = StepInfo(name="connect", label="Connecting to the database")
+CONNECT = StepInfo(name="connect", label="Connecting to the database and storage")
 SAVE = StepInfo(name="save", label="Saving the result")
 
 
@@ -55,11 +55,13 @@ class DocumentService:
     def __init__(
         self,
         database: AzureSqlService,
+        blobs: BlobStorageService,
         openai: OpenAIService,
         document_intelligence: DocumentIntelligenceService,
     ) -> None:
         self._database = database
         self._repository = DocumentRepository(database)
+        self._storage = DocumentStorage(blobs)
         self._openai = openai
         self._document_intelligence = document_intelligence
 
@@ -70,25 +72,23 @@ class DocumentService:
         pipeline_steps = [StepInfo(name=s.name, label=s.label) for s in DOCUMENT_PIPELINE.steps]
         yield StepsEvent(steps=[CONNECT, *pipeline_steps, SAVE])
 
-        # First, so a sleeping or unreachable database never wastes the paid calls.
+        # First, so a sleeping database or unreachable storage never wastes the paid calls.
         yield StepEvent(name=CONNECT.name)
-        await asyncio.to_thread(self._database.check)
+        await asyncio.gather(
+            asyncio.to_thread(self._database.check), asyncio.to_thread(self._storage.check)
+        )
 
-        document_id = uuid4()
-        path = storage.save(document_id, extension, content)
-        context = PipelineContext(path, self._openai, self._document_intelligence)
-        try:
-            async for step in DOCUMENT_PIPELINE.stream(context):
-                yield StepEvent(name=step.name)
-            yield StepEvent(name=SAVE.name)
-            processed = _to_processed(document_id, file_name, context.results)
-            errors = sum(check.blocks_approval for check in processed.checks)
-            await asyncio.to_thread(self._repository.add, processed, extension, errors)
-        except BaseException:
-            # Nothing was saved, so don't leave the file behind. Also when the user goes away.
-            path.unlink(missing_ok=True)
-            raise
-        yield DoneEvent(document=await asyncio.to_thread(self.get, document_id))
+        context = PipelineContext(
+            content, MEDIA_TYPES[extension], self._openai, self._document_intelligence
+        )
+        async for step in DOCUMENT_PIPELINE.stream(context):
+            yield StepEvent(name=step.name)
+
+        yield StepEvent(name=SAVE.name)
+        processed = _to_processed(uuid4(), file_name, context.results)
+        # In one thread, so it always finishes, even when the user goes away.
+        await asyncio.to_thread(self._save, processed, extension, content)
+        yield DoneEvent(document=await asyncio.to_thread(self.get, processed.id))
 
     def list_recent(self) -> list[DocumentSummary]:
         return self._repository.list_recent()
@@ -96,11 +96,10 @@ class DocumentService:
     def get(self, document_id: UUID) -> DocumentResponse:
         return _to_response(self._repository.get(document_id))
 
-    def get_file(self, document_id: UUID) -> Path:
-        path = storage.document_path(document_id, self._repository.get_extension(document_id))
-        if not path.is_file():
-            raise DocumentNotFoundError
-        return path
+    def get_file(self, document_id: UUID) -> tuple[bytes, str]:
+        """Return the original file and its media type."""
+        extension = self._repository.get_extension(document_id)
+        return self._storage.read(document_id, extension), MEDIA_TYPES[extension]
 
     def save_review(
         self, document_id: UUID, fields: ReviewInput, ledger_account: LedgerAccount
@@ -155,8 +154,19 @@ class DocumentService:
         return await draft_correction_email(response.fields, issues, language, self._openai)
 
     def delete(self, document_id: UUID) -> None:
-        extension = self._repository.delete(document_id)
-        storage.document_path(document_id, extension).unlink(missing_ok=True)
+        # The file goes first. If a step fails, the document stays listed and can be deleted again.
+        self._storage.delete(document_id, self._repository.get_extension(document_id))
+        self._repository.delete(document_id)
+
+    def _save(self, processed: ProcessedDocument, extension: str, content: bytes) -> None:
+        errors = sum(check.blocks_approval for check in processed.checks)
+        self._storage.save(processed.id, extension, content)
+        try:
+            self._repository.add(processed, extension, errors)
+        except Exception:
+            # Nothing was saved, so don't leave the file behind.
+            self._storage.delete(processed.id, extension)
+            raise
 
     def _get_after(self, saved: bool, document_id: UUID) -> DocumentResponse:
         response = self.get(document_id)

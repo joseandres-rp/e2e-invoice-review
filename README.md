@@ -23,7 +23,7 @@ Tutorial: <https://learn.datalumina.com/docs/invoice-review>
 - uv
 - Node.js 24 or newer, or 22.13 or newer within version 22
 - pnpm 12
-- Azure CLI, signed in with `az login`, to reach the database
+- Azure CLI, signed in with `az login`, to reach Azure. No keys are used
 
 ## Install
 
@@ -41,7 +41,14 @@ Turn on the commit check, which keeps local notes and experiments out of the rep
 git config core.hooksPath .githooks
 ```
 
-Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, then add your own Azure values to the backend file. The backend file contains only Azure provider configuration; the frontend file contains `VITE_API_BASE_URL`.
+Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, then add your own Azure addresses to the backend file. It contains no keys.
+
+Your Azure account needs these roles. Owner alone is not enough to read data:
+
+| Role | On |
+| --- | --- |
+| Cognitive Services User | The resources that run Azure OpenAI and Document Intelligence. Each needs an address of its own, because a regional one refuses this sign-in |
+| Storage Blob Data Contributor | The storage account, which needs a private container named `documents` |
 
 Deploy the database and allow your computer through its firewall with [the infrastructure guide](infrastructure/README.md), then create its table once:
 
@@ -63,7 +70,11 @@ cd frontend
 pnpm run dev
 ```
 
-Open `http://localhost:5173`. Every processed document costs Azure calls. Results are saved in Azure SQL, and the original files in `backend/data/documents/` on your computer. The first request can take a minute while the database wakes up.
+Open `http://localhost:5173`. Every processed document costs Azure calls. Results are saved in Azure SQL, and the original files in Azure Blob Storage. The first request can take a minute while the database wakes up.
+
+## Container image
+
+The [Dockerfile](Dockerfile) puts the screens and the API in one image that listens on port 8000. Don't host it without a login in front of it: the app has none of its own.
 
 ## Verify the installation
 

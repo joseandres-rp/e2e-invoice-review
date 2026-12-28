@@ -1,17 +1,27 @@
-"""Original files on the local disk, named after their document ID."""
+"""Original files in Blob Storage, named after their document ID."""
 
-from pathlib import Path
 from uuid import UUID
 
-from app.config import DOCUMENTS_DIR
+from app.errors import DocumentNotFoundError
+from app.invoices.upload import MEDIA_TYPES
+from app.services.azure_blob import BlobStorageService
 
 
-def document_path(document_id: UUID, extension: str) -> Path:
-    return DOCUMENTS_DIR / f"{document_id}{extension}"
+class DocumentStorage:
+    def __init__(self, blobs: BlobStorageService) -> None:
+        self._blobs = blobs
 
+    def check(self) -> None:
+        self._blobs.check()
 
-def save(document_id: UUID, extension: str, content: bytes) -> Path:
-    path = document_path(document_id, extension)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(content)
-    return path
+    def save(self, document_id: UUID, extension: str, content: bytes) -> None:
+        self._blobs.save(f"{document_id}{extension}", content, MEDIA_TYPES[extension])
+
+    def read(self, document_id: UUID, extension: str) -> bytes:
+        content = self._blobs.read(f"{document_id}{extension}")
+        if content is None:
+            raise DocumentNotFoundError
+        return content
+
+    def delete(self, document_id: UUID, extension: str) -> None:
+        self._blobs.delete(f"{document_id}{extension}")

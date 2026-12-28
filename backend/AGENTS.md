@@ -9,7 +9,7 @@ Read [../AGENTS.md](../AGENTS.md) first. The root file contains the project-wide
 - FastAPI and uvicorn for the HTTP service.
 - Pydantic v2 and pydantic-settings for typed boundaries and provider settings.
 - `mssql-python`, Microsoft's driver, with plain SQL for Azure SQL Database.
-- Azure AI Document Intelligence and Azure OpenAI behind provider adapters.
+- Azure AI Document Intelligence, Azure OpenAI, and Azure Blob Storage behind provider adapters.
 - Ruff for linting and import/style checks.
 
 The stack is locked unless a change is explicitly approved.
@@ -41,17 +41,19 @@ Do not create empty architectural layers before the tutorial reaches them.
 - Services orchestrate the user workflow and depend on explicit interfaces.
 - Repositories own `mssql-python` and all SQL. Always pass values as query parameters, never by building SQL text. Change the table in `app/invoices/schema.sql`, which must stay safe to run again.
 - Connections come from `app/services/azure_sql.py`, one per operation. They sign in with Microsoft Entra; never add a SQL password. Keep connection pooling off, or the database never sleeps.
+- Every service signs in with the shared credential from `app/services/azure_credential.py`. Never add an API key, account key, or connection string.
+- Original files go through `app/invoices/storage.py`. Never write them to the local disk or link to them directly.
 - Provider adapters are the only modules allowed to expose third-party SDK types.
 - Deterministic validation and reconciliation remain separate from AI extraction or generation.
 - Keep public functions typed and modules focused. Prefer dataclasses, enums, `pathlib`, and other standard-library capabilities over helper packages.
 - Validate files, HTTP input, provider output, and database writes at their boundaries. Do not repeatedly validate trusted internal calls.
-- Document Intelligence and `mssql-python` are synchronous. Use normal FastAPI `def` handlers for synchronous request paths instead of blocking an async event loop.
+- Document Intelligence, Blob Storage, and `mssql-python` are synchronous. Use normal FastAPI `def` handlers for synchronous request paths instead of blocking an async event loop.
 - Do not add auth, queues, workers, caching, analytics, or accounting integrations unless the user story changes.
 
 ## Configuration
 
 - `app/config.py` is the only backend configuration boundary.
-- Provider endpoints, deployments, and credentials are read through its Pydantic `Settings` model.
+- Provider endpoints and deployments are read through its Pydantic `Settings` model.
 - Fixed tutorial policy belongs in its immutable application configuration, not environment variables.
 - Never call `os.getenv`, read `os.environ`, or call `load_dotenv` in application modules or scripts.
 - Fail clearly when required provider configuration is absent. Do not hide configuration failures behind silent fallbacks.

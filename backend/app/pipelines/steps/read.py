@@ -10,7 +10,7 @@ class ReadStep(Step[DocumentReading]):
     label = "Reading the document"
 
     async def run(self, context: PipelineContext) -> DocumentReading:
-        return await read_document(context.document_path, context.openai)
+        return await read_document(context.content, context.media_type, context.openai)
 
     def should_stop(self, output: DocumentReading) -> bool:
         return output.document_type == DocumentType.OTHER

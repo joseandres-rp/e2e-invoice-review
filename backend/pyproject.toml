@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
   "azure-ai-documentintelligence==1.0.2",
   "azure-identity==1.25.3",
+  "azure-storage-blob==12.31.1",
   "fastapi==0.139.0",
   "mssql-python==1.20.0",
   "openai==2.45.0",

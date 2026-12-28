@@ -3,7 +3,6 @@
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator, Iterator, Sequence
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, ClassVar
 
 from pydantic_core import to_jsonable_python
@@ -57,7 +56,8 @@ class StepResults:
 class PipelineContext:
     """What every step can use: the file, the services, and earlier results."""
 
-    document_path: Path
+    content: bytes
+    media_type: str
     openai: OpenAIService
     document_intelligence: DocumentIntelligenceService
     results: StepResults = field(default_factory=StepResults)

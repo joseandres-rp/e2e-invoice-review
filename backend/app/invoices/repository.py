@@ -137,11 +137,8 @@ class DocumentRepository:
         }
         return self._update(document_id, [ReviewStatus.APPROVED, ReviewStatus.REJECTED], values)
 
-    def delete(self, document_id: UUID) -> str:
-        """Delete the row and return the extension of its file."""
-        return self._fetch_one(
-            "DELETE FROM dbo.documents OUTPUT deleted.file_extension WHERE id = ?", document_id
-        )[0]
+    def delete(self, document_id: UUID) -> None:
+        self._fetch_one("DELETE FROM dbo.documents OUTPUT deleted.id WHERE id = ?", document_id)
 
     def _update(
         self, document_id: UUID, expected: list[ReviewStatus], values: dict[str, object]

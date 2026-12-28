@@ -20,4 +20,4 @@ class ExtractStep(Step[Invoice | Receipt]):
         else:
             analyze = context.document_intelligence.analyze_receipt
         # Document Intelligence calls block, so they run in a thread.
-        return await asyncio.to_thread(analyze, context.document_path)
+        return await asyncio.to_thread(analyze, context.content)

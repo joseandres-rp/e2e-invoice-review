@@ -11,6 +11,7 @@ SIGNATURES = {
     b"\x89PNG\r\n\x1a\n": ".png",
     b"\xff\xd8\xff": ".jpg",
 }
+MEDIA_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg"}
 
 
 async def read_upload(file: UploadFile) -> tuple[bytes, str]:
