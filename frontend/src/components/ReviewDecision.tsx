@@ -1,3 +1,4 @@
+import { CorrectionEmailDialog } from '@/components/CorrectionEmailDialog'
 import { RejectDialog } from '@/components/RejectDialog'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format'
@@ -22,6 +23,14 @@ export function ReviewDecision({
   onReject,
   onReopen,
 }: Props) {
+  const correctionEmail = result.can_request_correction && (
+    <CorrectionEmailDialog
+      documentId={result.id}
+      documentLanguage={result.classification.language}
+      disabled={isBusy || hasChanges}
+    />
+  )
+
   if (result.status !== 'pending') {
     return (
       <div className="w-full space-y-3">
@@ -30,9 +39,12 @@ export function ReviewDecision({
           {result.decided_at && ` on ${formatDateTime(result.decided_at)}`}
           {result.rejection_reason && `: ${result.rejection_reason}`}
         </p>
-        <Button size="lg" variant="outline" disabled={isBusy} onClick={onReopen}>
-          Reopen
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="lg" variant="outline" disabled={isBusy} onClick={onReopen}>
+            Reopen
+          </Button>
+          {correctionEmail}
+        </div>
       </div>
     )
   }
@@ -56,6 +68,7 @@ export function ReviewDecision({
           </Button>
         )}
         <RejectDialog disabled={isBusy || hasChanges} onReject={onReject} />
+        {correctionEmail}
       </div>
       <p role="status" className="text-muted-foreground empty:hidden">
         {hint}

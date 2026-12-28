@@ -1,6 +1,9 @@
 /** The parts of the API's responses this app uses. Amounts are decimal strings. */
 export type DocumentType = 'invoice' | 'receipt' | 'other'
 
+/** The languages of the suppliers. */
+export type Language = 'en' | 'nl' | 'de' | 'fr'
+
 export type ReviewStatus = 'pending' | 'approved' | 'rejected'
 
 export type ValidationCheck = {
@@ -31,7 +34,7 @@ export type FieldName = keyof ReviewFields
 export type DocumentResult = {
   id: string
   file_name: string
-  classification: { document_type: DocumentType; reason: string }
+  classification: { document_type: DocumentType; reason: string; language: Language | null }
   document: { expense_category: string | null } | null
   checks: ValidationCheck[]
   ledger: { account: string; account_name: string; reason: string } | null
@@ -50,7 +53,11 @@ export type DocumentResult = {
   conflicts: FieldName[]
   ledger_account: string | null
   can_approve: boolean
+  /** There is a problem that the supplier can fix. */
+  can_request_correction: boolean
 }
+
+export type CorrectionEmail = { subject: string; body: string }
 
 /** One line of the history. */
 export type DocumentSummary = {

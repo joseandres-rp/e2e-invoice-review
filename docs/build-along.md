@@ -662,4 +662,51 @@ The table doesn't change. Documents you saved earlier still open, without a seco
 - [ ] A filled value shows where it came from.
 - [ ] A value that isn't printed stays empty.
 
+## Slice: correction email
+
+### Outcome
+
+When an invoice has a problem that only the supplier can fix, the reviewer can ask for an email draft. It starts in the invoice's own language and can be switched to English, Dutch, German, or French. The reviewer edits it, copies it, and sends it from their own email program. The app never sends anything.
+
+### Why
+
+- **Fixed code decides what to ask, the AI only writes it.** A duplicate or an unclear scan is not the supplier's problem, so it is never mentioned.
+- **Only on request.** Most invoices need no email, so a draft is only paid for when someone asks for it.
+- **The AI gets only what it needs.** It receives the invoice values and the problems, not the file, the ledger account, or the rejection reason. That reason is an internal note.
+- **Nothing invented.** The instructions forbid deadlines, payment promises, and bank details. The reviewer still reads the draft before sending it.
+- **Invoices only.** A receipt is already paid, and there is often nobody to write to.
+- **The language is detected with the first reading,** so it needs no extra AI call.
+
+### Important locations
+
+- `backend/app/correction_email/eligibility.py`: which problems a supplier can fix
+- `backend/app/correction_email/draft.py`: the instructions and the draft
+- `backend/app/invoices/routes.py`: `POST /api/documents/{id}/correction-email`
+- `frontend/src/components/CorrectionEmailDialog.tsx`: the dialog
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync ruff check app scripts
+cd ../frontend
+pnpm lint
+pnpm build
+```
+
+Each draft costs about 1 cent, as calculated in [pricing](pricing.md).
+
+### What you should observe
+
+- Samples 05 to 09 offer **Draft correction email**. The other samples don't, because the supplier has nothing to fix.
+- Sample 08 starts in English and gives the subtotal, VAT, and total, without saying which one is wrong.
+- Correcting the problem yourself and saving removes the button.
+- The button is also there after rejecting, but not after approving.
+
+### Checkpoint
+
+- [ ] The draft names every problem and the right invoice number.
+- [ ] Changing the language writes a new draft.
+- [ ] **Copy** puts the subject and the message on the clipboard.
+
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).

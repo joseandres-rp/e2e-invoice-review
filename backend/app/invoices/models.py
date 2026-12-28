@@ -13,7 +13,7 @@ from app.invoices.review import ReviewFields, ReviewInput
 from app.invoices.validation import ValidationCheck
 from app.pipelines.document_reading import DocumentClassification
 from app.pipelines.ledger_classification import LedgerClassification
-from app.schemas.common import DocumentType
+from app.schemas.common import DocumentType, Language
 from app.schemas.financial_document.model import FinancialDocument
 from app.schemas.invoice.model import Invoice
 from app.schemas.receipt.model import Receipt
@@ -68,6 +68,7 @@ class DocumentResponse(ProcessedDocument):
     conflicts: list[str]
     ledger_account: LedgerAccount | None
     can_approve: bool
+    can_request_correction: bool
 
 
 class DocumentSummary(BaseModel):
@@ -94,6 +95,10 @@ class ReviewRequest(BaseModel):
 
 class RejectRequest(BaseModel):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class CorrectionEmailRequest(BaseModel):
+    language: Language
 
 
 class StepInfo(BaseModel):

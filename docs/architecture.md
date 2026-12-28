@@ -14,6 +14,7 @@ This page describes the starter project: a small local full-stack application bu
 - What the AI read is never changed. Corrections and decisions are saved next to it.
 - Checks are calculated when a document is opened and again before it is approved. An error blocks approval, a warning doesn't.
 - A person approves, rejects, or requests a supplier correction after seeing evidence and uncertainty.
+- Fixed rules decide which problems a supplier can fix. AI drafts the email on request, and a person copies and sends it. The app never does.
 
 ## Flow
 
@@ -27,5 +28,5 @@ flowchart LR
     merged --> rules[Deterministic finance rules]
     rules --> db[(Azure SQL)]
     db --> ui
-    ui -->|corrections and decision| api
+    ui -->|corrections, decision, or email request| api
 ```

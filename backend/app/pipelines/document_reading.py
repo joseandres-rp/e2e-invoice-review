@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from pydantic_ai import Agent, BinaryContent, NativeOutput
 
 from app.invoices.review import ReviewFields
-from app.schemas.common import DocumentType
+from app.schemas.common import DocumentType, Language
 from app.services.azure_openai import OpenAIService
 
 INSTRUCTIONS = """\
@@ -19,7 +19,8 @@ First classify it as exactly one type. Judge by what it is, not only by the word
 - receipt: proof of a purchase that was already paid, such as a till, fuel or card receipt.
 - other: anything else, including quotes, purchase orders, statements and unreadable files.
 
-Give the reason in one short English sentence.
+Give the reason in one short English sentence. Give the language the document is written in, or
+leave it empty when it is none of the options.
 
 Then copy the values that are printed on an invoice or receipt. For other documents, leave them all
 empty.
@@ -38,6 +39,8 @@ empty.
 class DocumentClassification(BaseModel):
     document_type: DocumentType
     reason: str
+    # Empty for other languages, and for documents processed before this was detected.
+    language: Language | None = None
 
 
 class DocumentReading(DocumentClassification):

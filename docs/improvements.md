@@ -124,3 +124,11 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Best practice:** a key can leak, never expires by itself, and doesn't show who used it. A sign-in is short-lived and can be removed for one person.
 - **Portfolio value:** shows one passwordless approach across all Azure services, a common security requirement in companies.
 - **Worth doing when:** the app is hosted or shared with other developers. It needs no new package, because `azure-identity` is already installed.
+
+## Keep a record of correction requests
+
+- **Now:** a correction email is drafted on request and not saved. The history doesn't show that a supplier was contacted, or about what.
+- **Improvement:** let the reviewer mark a request as sent, save the final text and date with the document, and show "Waiting for supplier" in the history.
+- **Best practice:** a request to someone outside the company should be traceable, so it isn't sent twice or forgotten.
+- **Portfolio value:** closes the loop from finding a problem to receiving a corrected invoice.
+- **Worth doing when:** several corrections are open at the same time, or more than one person handles them.

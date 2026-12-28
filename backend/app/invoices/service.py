@@ -7,9 +7,12 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 from app.accounting.catalog import LedgerAccount
+from app.correction_email.draft import CorrectionEmail, draft_correction_email
+from app.correction_email.eligibility import find_supplier_issues
 from app.errors import (
     ApprovalBlockedError,
     DocumentNotFoundError,
+    NothingToCorrectError,
     NotReviewableError,
     StatusChangedError,
 )
@@ -39,6 +42,7 @@ from app.pipelines.steps import (
     ReadStep,
     ValidateStep,
 )
+from app.schemas.common import Language
 from app.services.azure_document_intelligence import DocumentIntelligenceService
 from app.services.azure_openai import OpenAIService
 from app.services.azure_sql import AzureSqlService
@@ -140,6 +144,16 @@ class DocumentService:
     def reopen(self, document_id: UUID) -> DocumentResponse:
         return self._get_after(self._repository.reopen(document_id), document_id)
 
+    async def draft_correction_email(
+        self, document_id: UUID, language: Language
+    ) -> CorrectionEmail:
+        """Write an email to the supplier. It is not saved or sent."""
+        response = await asyncio.to_thread(self.get, document_id)
+        if not response.can_request_correction or response.fields is None:
+            raise NothingToCorrectError
+        issues = find_supplier_issues(response.classification.document_type, response.checks)
+        return await draft_correction_email(response.fields, issues, language, self._openai)
+
     def delete(self, document_id: UUID) -> None:
         extension = self._repository.delete(document_id)
         storage.document_path(document_id, extension).unlink(missing_ok=True)
@@ -202,4 +216,6 @@ def _to_response(record: DocumentRecord) -> DocumentResponse:
         can_approve=record.status == ReviewStatus.PENDING
         and document is not None
         and not any(check.blocks_approval for check in checks),
+        can_request_correction=record.status != ReviewStatus.APPROVED
+        and bool(find_supplier_issues(processed.classification.document_type, checks)),
     )

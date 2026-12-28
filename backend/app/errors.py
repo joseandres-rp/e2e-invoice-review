@@ -67,6 +67,12 @@ class ApprovalBlockedError(AppError):
     message = "This document still has errors. Correct them before approving it."
 
 
+class NothingToCorrectError(AppError):
+    status_code = 409
+    code = "nothing_to_correct"
+    message = "There is nothing to ask the supplier about this document."
+
+
 class StatusChangedError(AppError):
     status_code = 409
     code = "status_changed"

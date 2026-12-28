@@ -9,8 +9,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 
+from app.correction_email.draft import CorrectionEmail
 from app.errors import AppError
 from app.invoices.models import (
+    CorrectionEmailRequest,
     DocumentResponse,
     DocumentSummary,
     ErrorEvent,
@@ -98,6 +100,14 @@ def reject(document_id: UUID, body: RejectRequest, service: Service) -> Document
 def reopen(document_id: UUID, service: Service) -> DocumentResponse:
     """Undo a decision. The corrections are kept."""
     return service.reopen(document_id)
+
+
+@router.post("/{document_id}/correction-email")
+async def draft_correction_email(
+    document_id: UUID, body: CorrectionEmailRequest, service: Service
+) -> CorrectionEmail:
+    """Draft an email that asks the supplier for a corrected invoice. Nothing is sent or saved."""
+    return await service.draft_correction_email(document_id, body.language)
 
 
 @router.delete("/{document_id}", status_code=204)

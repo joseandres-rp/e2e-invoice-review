@@ -1,7 +1,9 @@
 import { API_BASE_URL } from '@/lib/env'
 import type {
+  CorrectionEmail,
   DocumentResult,
   DocumentSummary,
+  Language,
   LedgerAccount,
   ProcessingEvent,
   ReviewFields,
@@ -63,6 +65,18 @@ export function rejectDocument(id: string, reason: string): Promise<DocumentResu
 
 export function reopenDocument(id: string): Promise<DocumentResult> {
   return request(`${DOCUMENTS_URL}/${id}/reopen`, { method: 'POST' })
+}
+
+/** Write an email that asks the supplier for a corrected invoice. Nothing is sent. */
+export function draftCorrectionEmail(
+  id: string,
+  language: Language,
+  signal: AbortSignal,
+): Promise<CorrectionEmail> {
+  return request(`${DOCUMENTS_URL}/${id}/correction-email`, {
+    ...json('POST', { language }),
+    signal,
+  })
 }
 
 export async function deleteDocument(id: string): Promise<void> {

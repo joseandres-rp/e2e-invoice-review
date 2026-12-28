@@ -1,9 +1,16 @@
-import type { DocumentType, FieldName, ReviewStatus } from '@/lib/types'
+import type { DocumentType, FieldName, Language, ReviewStatus } from '@/lib/types'
 
 export const TYPE_LABELS: Record<DocumentType, string> = {
   invoice: 'Invoice',
   receipt: 'Receipt',
   other: 'Not supported',
+}
+
+export const LANGUAGE_LABELS: Record<Language, string> = {
+  en: 'English',
+  nl: 'Dutch',
+  de: 'German',
+  fr: 'French',
 }
 
 export const STATUS_LABELS: Record<ReviewStatus, string> = {

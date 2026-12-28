@@ -14,6 +14,15 @@ class DocumentType(StrEnum):
     OTHER = "other"
 
 
+class Language(StrEnum):
+    """The languages of Northstar's suppliers."""
+
+    ENGLISH = "en"
+    DUTCH = "nl"
+    GERMAN = "de"
+    FRENCH = "fr"
+
+
 class ExtractedField[T](Schema):
     """One extracted value with the evidence the provider gave for it."""
 

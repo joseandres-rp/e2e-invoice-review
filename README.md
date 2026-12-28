@@ -14,9 +14,10 @@ Tutorial: <https://learn.datalumina.com/docs/invoice-review>
 - Exact dependency pins and lockfiles
 - A FastAPI backend that reads each document with two AI services, merges and checks the values, suggests a ledger account, and saves the result
 - A React frontend to preview a document, follow its processing live, correct it, and approve or reject it, with a history of earlier ones
+- An email draft that asks the supplier to correct an invoice, in English, Dutch, German, or French. The app never sends it
 - Bicep files and GitHub Actions pipelines for an Azure SQL database, described in [infrastructure](infrastructure/README.md)
 
-The supplier correction email is not built yet. [The build-along guide](docs/build-along.md) describes every step so far.
+[The build-along guide](docs/build-along.md) describes every step so far.
 
 ## Prerequisites
 
