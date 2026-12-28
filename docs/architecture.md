@@ -1,6 +1,6 @@
 # Architecture
 
-This page describes the application built from the [client brief](client-brief.md). It runs on a developer's computer today and is being prepared for Azure.
+This page describes the application built from the [client brief](client-brief.md). It runs on a developer's computer, and in Azure Container Apps for invited people.
 
 ## Boundaries
 
@@ -11,6 +11,7 @@ This page describes the application built from the [client brief](client-brief.m
 - Results are stored in Azure SQL as one row per document. The original files are in a private Azure Blob Storage container, named after the document ID. Browsers only get them through the API.
 - The app signs in to every Azure service as one identity: the developer's own locally, a managed identity in Azure. There are no keys.
 - The API can serve the built screens, so the hosted app has one address and one login.
+- In Azure, the platform checks the Microsoft login before a request reaches the app. The app has no login code.
 - Environment values are read through one backend settings module and one frontend environment module.
 - Processing sends one JSON line per step, so the screen shows real progress.
 - What the AI read is never changed. Corrections and decisions are saved next to it.
