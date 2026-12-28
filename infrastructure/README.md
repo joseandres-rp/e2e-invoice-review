@@ -183,7 +183,7 @@ az deployment group create --name core-sandbox-manual --resource-group rg-core-s
 | Role | Only on | For |
 | --- | --- | --- |
 | Storage Blob Data Contributor | The `documents` container | Saving, reading, and deleting files |
-| Cognitive Services User | `aif-core-sandbox` | Document Intelligence and the model |
+| Cognitive Services User | `aif-core-sandbox` | Document Intelligence and calling the agents |
 
 It also gives GitHub's identity **Foundry User** on the project `proj-invoice-review-sandbox`, so the pipeline can publish agents. That role can change or delete everything in the project, but nothing outside it.
 

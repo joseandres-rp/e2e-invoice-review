@@ -18,7 +18,7 @@ from app.invoices.routes import router as documents_router
 from app.invoices.service import DocumentService
 from app.services.azure_blob import BlobStorageService
 from app.services.azure_document_intelligence import DocumentIntelligenceService
-from app.services.azure_openai import OpenAIService
+from app.services.azure_foundry import FoundryAgentService
 from app.services.azure_sql import AzureSqlService
 
 
@@ -31,7 +31,10 @@ class ErrorResponse(BaseModel):
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Created once and shared, so a missing setting stops the app at startup.
     app.state.documents = DocumentService(
-        AzureSqlService(), BlobStorageService(), OpenAIService(), DocumentIntelligenceService()
+        AzureSqlService(),
+        BlobStorageService(),
+        FoundryAgentService(),
+        DocumentIntelligenceService(),
     )
     yield
 

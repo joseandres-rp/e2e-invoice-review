@@ -8,7 +8,7 @@ Pricing checked on 2026-07-19 for the project's Document Intelligence resource a
 | --- | --- | ---: | ---: |
 | Azure resource group | Platform container | €0 | €0 |
 | Azure Document Intelligence | The Foundry resource in UK South (S0) | €0 | $0.01 per analyzed page. A separate F0 resource gives 500 free pages per month; the endpoint in `backend/.env` decides which one is used |
-| Azure OpenAI `gpt-5.6-terra` | Global Standard in UK South | $0 | Two token-metered calls per upload; an optional third call only when a correction email is requested |
+| Foundry agents on `gpt-5.6-terra` | Global Standard in UK South | $0 | The agents themselves are free. Two token-metered calls per upload; an optional third call only when a correction email is requested |
 | FastAPI, React | Developer machine | No Azure charge | Local resources only |
 | Azure SQL Database | Free offer in UK South, serverless | €0 | First 100,000 vCore seconds, 32 GB of data, and 32 GB of backups per month are free. It pauses at the limit instead of charging |
 | Azure Blob Storage | Pay per use | €0 | A few cents per month for the original files |
@@ -18,7 +18,7 @@ Pricing checked on 2026-07-19 for the project's Document Intelligence resource a
 
 Each time the database wakes up, it stays on for at least an hour and uses at least 1,800 free vCore seconds. The monthly allowance covers about 55 separate sessions like that.
 
-The public short-context meters used here are $2.50 per million input tokens and $15.00 per million output tokens. The recognition/review call sends the source PDF, PNG, or JPEG to Azure OpenAI. It classifies the document and can supplement fields left empty by Document Intelligence. The GL suggestion sends only normalized fields and the fixed account catalog. A correction-email request sends normalized fields plus supplier-fixable issues, not the source file.
+The public short-context meters used here are $2.50 per million input tokens and $15.00 per million output tokens. The recognition/review call sends the source PDF, PNG, or JPEG to the `document-reader` agent. It classifies the document and can supplement fields left empty by Document Intelligence. The GL suggestion sends only normalized fields and the fixed account catalog. A correction-email request sends normalized fields plus supplier-fixable issues, not the source file.
 
 F0 processes up to 500 pages per month. Each request is limited to the first two pages, 4 MB, and one analyze transaction per second. Azure bills Document Intelligence by pages analyzed, not by files or requests. See Microsoft's [billing and service-limit documentation](https://learn.microsoft.com/azure/ai-services/document-intelligence/service-limits?view=doc-intel-4.0.0#billing).
 
@@ -36,7 +36,7 @@ One run uses 2.8% of the F0 allowance. In an otherwise unused month it fits 35 c
 
 ## Cost of the complete hybrid evaluation
 
-The extraction evaluator does not call Azure OpenAI. Running all 13 documents through the complete application makes two model calls per document:
+The extraction evaluator does not call the agents. Running all 13 documents through the complete application makes two model calls per document:
 
 1. Recognition and independent extraction: at most 8,000 input and 500 output tokens per document.
 2. GL suggestion: at most 2,000 input and 100 output tokens per document.

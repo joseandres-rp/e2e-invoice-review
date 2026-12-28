@@ -3,13 +3,12 @@
 import json
 
 from pydantic import BaseModel
-from pydantic_ai import Agent, NativeOutput
 
 from app.config import NORTHSTAR_VAT_ID
 from app.invoices.review import ReviewFields
 from app.invoices.validation import ValidationCheck
 from app.schemas.common import Language
-from app.services.azure_openai import OpenAIService
+from app.services.azure_foundry import AgentDefinition, FoundryAgentService
 
 LANGUAGE_NAMES = {
     Language.ENGLISH: "English",
@@ -47,14 +46,14 @@ class CorrectionEmail(BaseModel):
     body: str
 
 
-agent = Agent(output_type=NativeOutput(CorrectionEmail), instructions=INSTRUCTIONS)
+agent = AgentDefinition("correction-email", INSTRUCTIONS, CorrectionEmail)
 
 
 async def draft_correction_email(
     fields: ReviewFields,
     issues: list[ValidationCheck],
     language: Language,
-    service: OpenAIService,
+    service: FoundryAgentService,
 ) -> CorrectionEmail:
     # Nothing else is sent: no file, no ledger account, and no rejection reason.
     request = {

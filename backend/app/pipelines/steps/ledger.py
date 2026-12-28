@@ -11,4 +11,4 @@ class LedgerStep(Step[LedgerClassification]):
     requires = (MergeStep,)
 
     async def run(self, context: PipelineContext) -> LedgerClassification:
-        return await classify_ledger(context.get(MergeStep).document, context.openai)
+        return await classify_ledger(context.get(MergeStep).document, context.agents)

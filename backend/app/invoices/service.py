@@ -44,7 +44,7 @@ from app.pipelines.steps import (
 from app.schemas.common import Language
 from app.services.azure_blob import BlobStorageService
 from app.services.azure_document_intelligence import DocumentIntelligenceService
-from app.services.azure_openai import OpenAIService
+from app.services.azure_foundry import FoundryAgentService
 from app.services.azure_sql import AzureSqlService
 
 CONNECT = StepInfo(name="connect", label="Connecting to the database and storage")
@@ -56,13 +56,13 @@ class DocumentService:
         self,
         database: AzureSqlService,
         blobs: BlobStorageService,
-        openai: OpenAIService,
+        agents: FoundryAgentService,
         document_intelligence: DocumentIntelligenceService,
     ) -> None:
         self._database = database
         self._repository = DocumentRepository(database)
         self._storage = DocumentStorage(blobs)
-        self._openai = openai
+        self._agents = agents
         self._document_intelligence = document_intelligence
 
     async def process(
@@ -79,7 +79,7 @@ class DocumentService:
         )
 
         context = PipelineContext(
-            content, MEDIA_TYPES[extension], self._openai, self._document_intelligence
+            content, MEDIA_TYPES[extension], self._agents, self._document_intelligence
         )
         async for step in DOCUMENT_PIPELINE.stream(context):
             yield StepEvent(name=step.name)
@@ -151,7 +151,7 @@ class DocumentService:
         if not response.can_request_correction or response.fields is None:
             raise NothingToCorrectError
         issues = find_supplier_issues(response.classification.document_type, response.checks)
-        return await draft_correction_email(response.fields, issues, language, self._openai)
+        return await draft_correction_email(response.fields, issues, language, self._agents)
 
     def delete(self, document_id: UUID) -> None:
         # The file goes first. If a step fails, the document stays listed and can be deleted again.

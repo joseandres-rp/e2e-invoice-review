@@ -1,4 +1,4 @@
-# Builds the app image, waits for approval, then releases it. Runs on the main branch only.
+# Builds the app image, waits for approval, then publishes the agents and releases the app. Runs on the main branch only.
 name: App deploy
 
 on:
@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - backend/app/**
+      - backend/scripts/publish_agents.py
       - backend/pyproject.toml
       - backend/uv.lock
       - frontend/**
@@ -67,11 +68,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      contents: read
       id-token: write # Lets the job sign in to Azure without a stored password.
     steps:
       # Azure downloads the image without a password, so it must be public.
       - name: Check that Azure can download the image
         run: docker manifest inspect "$IMAGE" > /dev/null
+
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Before the sign-in, which only lasts a few minutes for services it hasn't used yet.
+      - name: Install the backend packages
+        run: |
+          pipx install uv==0.14.0
+          uv sync --locked --no-dev
+        working-directory: backend
 
       - name: Sign in to Azure
         uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
@@ -79,6 +93,22 @@ jobs:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # The hosted app decides which project and model to use, so both always match.
+      - name: Read the agent settings of the app
+        run: >
+          az containerapp show
+          --resource-group "$RESOURCE_GROUP"
+          --name "$CONTAINER_APP"
+          --query "properties.template.containers[0].env[?name=='FOUNDRY_PROJECT_ENDPOINT' || name=='AZURE_OPENAI_DEPLOYMENT'].join('=', [name, value])"
+          --output tsv >> "$GITHUB_ENV"
+
+      # The running app keeps using its own versions until the new image takes over.
+      - name: Publish the agents
+        run: uv run --locked --no-sync python -m scripts.publish_agents
+        working-directory: backend
+        env:
+          AZURE_TOKEN_CREDENTIALS: AzureCliCredential
 
       # Only changes something in the first release: the sample page uses another port.
       - name: Set the port of the app

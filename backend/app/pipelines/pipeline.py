@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 from pydantic_core import to_jsonable_python
 
 from app.services.azure_document_intelligence import DocumentIntelligenceService
-from app.services.azure_openai import OpenAIService
+from app.services.azure_foundry import FoundryAgentService
 
 
 class Step[Output](ABC):
@@ -58,7 +58,7 @@ class PipelineContext:
 
     content: bytes
     media_type: str
-    openai: OpenAIService
+    agents: FoundryAgentService
     document_intelligence: DocumentIntelligenceService
     results: StepResults = field(default_factory=StepResults)
 

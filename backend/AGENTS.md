@@ -9,7 +9,7 @@ Read [../AGENTS.md](../AGENTS.md) first. The root file contains the project-wide
 - FastAPI and uvicorn for the HTTP service.
 - Pydantic v2 and pydantic-settings for typed boundaries and provider settings.
 - `mssql-python`, Microsoft's driver, with plain SQL for Azure SQL Database.
-- Azure AI Document Intelligence, Azure OpenAI, and Azure Blob Storage behind provider adapters.
+- Azure AI Document Intelligence, Foundry agents, and Azure Blob Storage behind provider adapters.
 - Ruff for linting and import/style checks.
 
 The stack is locked unless a change is explicitly approved.
@@ -28,7 +28,7 @@ backend/
 │   ├── pipelines/           # Processing steps, AI instructions, and their typed answers
 │   ├── correction_email/    # Eligibility and provider-independent draft models
 │   └── services/            # Azure SDK adapters; SDK types stop here
-├── scripts/                 # Database setup, explicit provider checks, and corpus evaluations
+├── scripts/                 # Database setup, agent publishing, provider checks, and corpus evaluations
 ├── pyproject.toml
 └── uv.lock
 ```
