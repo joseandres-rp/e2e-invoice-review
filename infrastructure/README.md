@@ -7,6 +7,7 @@ Bicep files for the project's Azure resources, and for the Container Apps enviro
 | SQL server | `sql-invoice-review-sandbox` | Microsoft Entra sign-in only, no SQL password |
 | Database | `sqldb-invoice-review-sandbox` | Free offer, pauses when the monthly allowance runs out |
 | Storage account | `stinvoicereviewsandbox` | Original files in the private container `documents`. No account keys |
+| Container app | `ca-invoice-review-sandbox` | The screens and the API, behind a Microsoft login. Sleeps when unused |
 | Managed identity | `id-invoice-review-sandbox` | What the hosted app signs in with. No password |
 
 These resources go into the existing resource group `rg-invoice-review-sandbox`. The group also holds resources that are not managed here, so never delete it.
@@ -31,6 +32,8 @@ Preview first. It must show six resources to create, three for SQL and three for
 ```powershell
 az deployment group what-if --name infra-invoice-review-sandbox-manual --resource-group rg-invoice-review-sandbox --template-file infrastructure/main.bicep --parameters '@infrastructure/main.parameters.json' --parameters sqlAdministratorLogin=$login sqlAdministratorObjectId=$objectId
 ```
+
+These commands leave the container app out, because it needs the steps in sections 4 to 6 first. An app that already exists stays as it is.
 
 Then deploy, in the same terminal:
 
@@ -137,8 +140,9 @@ Add these as repository secrets, under **Settings → Secrets and variables → 
 | `AZURE_SUBSCRIPTION_ID` | `az account show --query id -o tsv` |
 | `SQL_ADMINISTRATOR_LOGIN` | `$login` |
 | `SQL_ADMINISTRATOR_OBJECT_ID` | `$objectId` |
+| `LOGIN_CLIENT_ID` | From section 6. Until it exists, the pipeline leaves the container app out |
 
-The repository is public, so its workflow logs are public too. GitHub hides the values of secrets in logs, but not of variables, so all five must stay secrets.
+The repository is public, so its workflow logs are public too. GitHub hides the values of secrets in logs, but not of variables, so all six must stay secrets.
 
 ## 4. Shared Container Apps environment
 
@@ -205,10 +209,54 @@ ALTER ROLE db_datareader ADD MEMBER [id-invoice-review-sandbox];
 ALTER ROLE db_datawriter ADD MEMBER [id-invoice-review-sandbox];
 ```
 
+## 6. Hosted app and login
+
+Azure checks the login before a request reaches the app. Only people you assign get in.
+
+### Create the login
+
+The address must match the environment's domain exactly:
+
+```powershell
+$domain = az resource show --resource-group rg-core-sandbox --resource-type Microsoft.App/managedEnvironments --name cae-core-sandbox --query properties.defaultDomain -o tsv
+$loginId = az ad app create --display-name app-invoice-review-sandbox --sign-in-audience AzureADMyOrg --enable-id-token-issuance true --web-redirect-uris "https://ca-invoice-review-sandbox.$domain/.auth/login/aad/callback" --query appId -o tsv
+$loginSpId = az ad sp create --id $loginId --query id -o tsv
+```
+
+Let in only assigned people, and approve the basic sign-in (name and email) for everyone, so guests don't have to:
+
+```powershell
+az ad sp update --id $loginSpId --set appRoleAssignmentRequired=true
+az ad app permission grant --id $loginId --api 00000003-0000-0000-c000-000000000000 --scope "openid profile email"
+```
+
+Add `$loginId` to GitHub as the repository secret `LOGIN_CLIENT_ID`.
+
+### Let GitHub deploy the app
+
+The pipeline may manage container apps in this group, and attach this one identity to them:
+
+```powershell
+$spId = az ad sp list --display-name sp-invoice-review-sandbox --query "[0].id" -o tsv
+$groupId = az group show --name rg-invoice-review-sandbox --query id -o tsv
+$identityId = az identity show --resource-group rg-invoice-review-sandbox --name id-invoice-review-sandbox --query id -o tsv
+az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal --role "Container Apps Contributor" --scope $groupId
+az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal --role "Managed Identity Operator" --scope $identityId
+```
+
+Then run the deployment pipeline. Its result shows the address as `appUrl`.
+
+### Invite or remove a person
+
+1. In the Azure portal, open **Microsoft Entra ID → Users → New user → Invite external user** and send the invitation.
+2. Open **Enterprise applications → app-invoice-review-sandbox → Users and groups** and add the person. Add yourself the same way.
+
+To remove someone, delete them from that list. An open session can last up to 8 hours.
+
 ## What the pipelines do
 
 - **Infrastructure check** runs on pull requests. It lints and builds the Bicep files and has no access to Azure.
-- **Infrastructure deploy** runs when these files change on `main`, or by hand. It ignores `core/` and the permissions in `access.bicep`. The **Preview the Azure changes** job shows what would change. The **Deploy to Azure** job then waits until you approve it.
+- **Infrastructure deploy** runs when these files change on `main`, or by hand. It ignores `core/` and the permissions in `access.bicep`. It keeps the app image that is running. The **Preview the Azure changes** job shows what would change. The **Deploy to Azure** job then waits until you approve it.
 
 In Azure, open **Deployments** in the resource group. `infra-invoice-review-sandbox-12` is workflow run 12, and `infra-invoice-review-sandbox-12-sql` is its SQL module.
 
@@ -216,9 +264,11 @@ In Azure, open **Deployments** in the resource group. `infra-invoice-review-sand
 
 ## Clean up
 
-This deletes the server, the database, all stored reviews, the original files, and the app's identity. It cannot be undone, and it leaves the rest of the group alone. Never delete `rg-core-sandbox`, because other projects use it:
+This deletes the server, the database, all stored reviews, the original files, the hosted app, its identity, and its login. It cannot be undone, and it leaves the rest of the group alone. Never delete `rg-core-sandbox`, because other projects use it:
 
 ```powershell
+az containerapp delete --resource-group rg-invoice-review-sandbox --name ca-invoice-review-sandbox
+az ad app delete --id (az ad app list --display-name app-invoice-review-sandbox --query "[0].appId" -o tsv)
 az sql server delete --resource-group rg-invoice-review-sandbox --name sql-invoice-review-sandbox
 az storage account delete --resource-group rg-invoice-review-sandbox --name stinvoicereviewsandbox
 az identity delete --resource-group rg-invoice-review-sandbox --name id-invoice-review-sandbox

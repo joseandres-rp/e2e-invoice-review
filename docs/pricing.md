@@ -12,9 +12,9 @@ Pricing checked on 2026-07-19 for the project's Document Intelligence resource a
 | FastAPI, React | Developer machine | No Azure charge | Local resources only |
 | Azure SQL Database | Free offer in UK South, serverless | €0 | First 100,000 vCore seconds, 32 GB of data, and 32 GB of backups per month are free. It pauses at the limit instead of charging |
 | Azure Blob Storage | Pay per use | €0 | A few cents per month for the original files |
-| Container Apps environment | Consumption, shared with other projects | €0 | No app runs in it yet |
+| Container Apps environment | Consumption, shared with other projects | €0 | See the hosted app |
 | Azure Monitor logs | `log-core-sandbox`, kept for 30 days | €0 | The first 5 GB per month are free, then $2.88 per GB. Collection stops at 0.1 GB per day, about 3 GB per month |
-| Hosting | Not deployed | €0 | €0 |
+| Hosted app | Container Apps, 0.5 vCPU and 1 GB, at most one copy | €0 | It sleeps when unused. About 100 hours awake per month are free for the whole subscription, then about $0.08 per hour |
 
 Each time the database wakes up, it stays on for at least an hour and uses at least 1,800 free vCore seconds. The monthly allowance covers about 55 separate sessions like that.
 

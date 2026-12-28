@@ -10,6 +10,24 @@
     },
     "storageAccountName": {
       "value": "stinvoicereviewsandbox"
+    },
+    "containerAppName": {
+      "value": "ca-invoice-review-sandbox"
+    },
+    "containerAppsEnvironmentName": {
+      "value": "cae-core-sandbox"
+    },
+    "containerAppsEnvironmentResourceGroupName": {
+      "value": "rg-core-sandbox"
+    },
+    "appIdentityName": {
+      "value": "id-invoice-review-sandbox"
+    },
+    "foundryName": {
+      "value": "aif-core-sandbox"
+    },
+    "modelDeploymentName": {
+      "value": "gpt-5.6-terra"
     }
   }
 }
