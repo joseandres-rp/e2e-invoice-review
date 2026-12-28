@@ -25,7 +25,7 @@ Read `docs/client-brief.md` and `docs/architecture.md` before changing the proje
 - Business rules live in `backend/app/invoices/validation.py` and must be pure.
 - HTTP concerns live in `routes.py`; orchestration lives in `service.py`; database access lives in `repository.py`.
 - Once those modules are introduced, settings are read only through `backend/app/config.py` and `frontend/src/lib/env.ts`.
-- Deploy all Azure resources to `rg-invoice-review-sandbox`, follow its naming convention, and always ask for approval of a resource name before using it. The one exception is the shared Container Apps environment `cae-core-sandbox`, in a core resource group in the Personal Core subscription.
+- Deploy all Azure resources to `rg-invoice-review-sandbox`, follow its naming convention, and always ask for approval of a resource name before using it. The one exception is `rg-core-sandbox`, with the shared Container Apps environment `cae-core-sandbox` and its log workspace `log-core-sandbox`.
 - Every Azure resource uses managed identity instead of keys. Never add a key to the settings.
 - Host the app only behind the Microsoft sign-in built into Container Apps, for invited people. Do not write login code of our own.
 - Do not add queues, workers, batch processing, email ingestion/sending, or accounting integrations.
