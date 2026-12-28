@@ -14,6 +14,10 @@ const DOCUMENTS_URL = `${API_BASE_URL}/api/documents`
 /** A failure whose message can be shown to the user. */
 export class ApiError extends Error {}
 
+/** `ErrorAlert` adds a link to sign in when it shows this message. */
+export const SIGN_IN_EXPIRED =
+  'Your sign-in has expired. Sign in again, then come back here and try again.'
+
 /** Process a file. The server sends one JSON object per line, so each step is reported live. */
 export async function processDocument(
   file: File,
@@ -106,9 +110,13 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 async function send(url: string, options?: RequestInit): Promise<Response> {
   let response: Response
   try {
-    response = await fetch(url, options)
+    // The API never redirects, so a redirect leads to the sign-in page.
+    response = await fetch(url, { ...options, redirect: 'manual' })
   } catch {
     throw new ApiError("Can't reach the server. Check that the backend is running.")
+  }
+  if (response.type === 'opaqueredirect' || response.status === 401) {
+    throw new ApiError(SIGN_IN_EXPIRED)
   }
   if (!response.ok) throw new ApiError(errorMessage(await response.json().catch(() => null)))
   return response

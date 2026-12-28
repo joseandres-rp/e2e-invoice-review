@@ -1,6 +1,6 @@
-# Starter project architecture
+# Architecture
 
-This page describes the starter project: a small local full-stack application built from the [client brief](client-brief.md). Plans to expand the project beyond the starter will have their own documentation.
+This page describes the application built from the [client brief](client-brief.md). It runs on a developer's computer today and is being prepared for Azure.
 
 ## Boundaries
 
@@ -8,7 +8,9 @@ This page describes the starter project: a small local full-stack application bu
 - Two AI services read each document independently. Document Intelligence is primary, and Azure OpenAI only fills values it missed. Disagreements are shown to the reviewer.
 - Deterministic invoice and receipt rules remain separate from model extraction.
 - Routes own HTTP concerns, a service owns orchestration, and a repository owns Azure SQL access.
-- Results are stored in Azure SQL as one row per document. The original files stay in `backend/data/documents/` on the local disk, named after the document ID.
+- Results are stored in Azure SQL as one row per document. The original files are in a private Azure Blob Storage container, named after the document ID. Browsers only get them through the API.
+- The app signs in to every Azure service as one identity: the developer's own locally, a managed identity in Azure. There are no keys.
+- The API can serve the built screens, so the hosted app has one address and one login.
 - Environment values are read through one backend settings module and one frontend environment module.
 - Processing sends one JSON line per step, so the screen shows real progress.
 - What the AI read is never changed. Corrections and decisions are saved next to it.
@@ -26,6 +28,7 @@ flowchart LR
     providers --> readings[Two independent readings]
     readings --> merged[Merged document data]
     merged --> rules[Deterministic finance rules]
+    api --> blob[(Blob Storage)]
     rules --> db[(Azure SQL)]
     db --> ui
     ui -->|corrections, decision, or email request| api

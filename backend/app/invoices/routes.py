@@ -6,8 +6,8 @@ from contextlib import aclosing
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import APIRouter, Depends, Request, Response, UploadFile
+from fastapi.responses import StreamingResponse
 
 from app.correction_email.draft import CorrectionEmail
 from app.errors import AppError
@@ -72,11 +72,10 @@ def get_document(document_id: UUID, service: Service) -> DocumentResponse:
 
 
 @router.get("/{document_id}/file")
-def get_document_file(document_id: UUID, service: Service) -> FileResponse:
+def get_document_file(document_id: UUID, service: Service) -> Response:
     """Return the original file, to show in the browser."""
-    return FileResponse(
-        service.get_file(document_id), headers={"X-Content-Type-Options": "nosniff"}
-    )
+    content, media_type = service.get_file(document_id)
+    return Response(content, media_type=media_type, headers={"X-Content-Type-Options": "nosniff"})
 
 
 @router.put("/{document_id}/review")

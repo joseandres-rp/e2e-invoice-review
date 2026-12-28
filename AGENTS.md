@@ -8,7 +8,7 @@ Read `docs/client-brief.md` and `docs/architecture.md` before changing the proje
 - Extraction: Azure AI Document Intelligence `prebuilt-invoice` and `prebuilt-receipt`.
 - Independent review and categorization: Azure OpenAI Responses API with strict structured output.
 - Agents: Pydantic AI reads the document in the API. The ledger suggestion and the correction email move to Foundry prompt agents, defined in this repository.
-- Files: original documents move from the local disk to Azure Blob Storage.
+- Files: original documents are stored in Azure Blob Storage.
 - Hosting: Azure Container Apps, one container for the screens and the API.
 - VAT checks: local EU structure/checksum validation with `python-stdnum`; no live VIES claim.
 - Frontend: Vite, React, TypeScript strict, Tailwind CSS, pnpm.
@@ -17,7 +17,7 @@ Read `docs/client-brief.md` and `docs/architecture.md` before changing the proje
 
 ## Boundaries
 
-- Azure SDK types stop in `backend/app/services/azure_document_intelligence.py`.
+- Azure SDK types stop in the adapters under `backend/app/services/`. They all share the sign-in in `azure_credential.py`.
 - OpenAI SDK types stop in the adapters under `backend/app/services/`, including document review, GL suggestion, and correction-email drafting.
 - The document reviewer receives the original PDF/PNG/JPEG and returns classification plus provider-independent structured fields. Document Intelligence remains primary; deterministic merging only fills its missing fields and exposes provenance.
 - The GL categorizer receives normalized invoice fields only.
@@ -26,7 +26,7 @@ Read `docs/client-brief.md` and `docs/architecture.md` before changing the proje
 - HTTP concerns live in `routes.py`; orchestration lives in `service.py`; database access lives in `repository.py`.
 - Once those modules are introduced, settings are read only through `backend/app/config.py` and `frontend/src/lib/env.ts`.
 - Deploy all Azure resources to `rg-invoice-review-sandbox`, follow its naming convention, and always ask for approval of a resource name before using it. The one exception is the shared Container Apps environment `cae-core-sandbox`, in a core resource group in the Personal Core subscription.
-- Every Azure resource uses managed identity instead of keys. The API keys still in `backend/app/config.py` are being removed; do not add new ones.
+- Every Azure resource uses managed identity instead of keys. Never add a key to the settings.
 - Host the app only behind the Microsoft sign-in built into Container Apps, for invited people. Do not write login code of our own.
 - Do not add queues, workers, batch processing, email ingestion/sending, or accounting integrations.
 - Receipt processing uses the same normalized financial-document data and a separate deterministic policy. Live VIES registration lookup remains outside the build.

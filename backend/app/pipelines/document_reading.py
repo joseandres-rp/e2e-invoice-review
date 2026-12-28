@@ -1,7 +1,5 @@
 """Let Azure OpenAI detect the document type and read its values, before anything else does."""
 
-from pathlib import Path
-
 from pydantic import BaseModel
 from pydantic_ai import Agent, BinaryContent, NativeOutput
 
@@ -50,6 +48,6 @@ class DocumentReading(DocumentClassification):
 agent = Agent(output_type=NativeOutput(DocumentReading), instructions=INSTRUCTIONS)
 
 
-async def read_document(document_path: Path, service: OpenAIService) -> DocumentReading:
-    document = BinaryContent.from_path(document_path)
+async def read_document(content: bytes, media_type: str, service: OpenAIService) -> DocumentReading:
+    document = BinaryContent(content, media_type=media_type)
     return await service.run(agent, [document])

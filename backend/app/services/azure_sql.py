@@ -5,11 +5,11 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 import mssql_python
-from azure.identity import DefaultAzureCredential
 from mssql_python import Connection, RetryPolicy
 
 from app.config import Settings, get_settings
 from app.errors import DatabaseUnavailableError
+from app.services.azure_credential import get_credential
 
 logger = logging.getLogger(__name__)
 
@@ -29,8 +29,7 @@ class AzureSqlService:
             f"Server={resolved_settings.azure_sql_server};"
             f"Database={resolved_settings.azure_sql_database};Encrypt=yes;"
         )
-        # Signs in as whoever ran `az login`, so there is no password.
-        self._credential = DefaultAzureCredential()
+        self._credential = get_credential()
 
     @contextmanager
     def connect(self) -> Iterator[Connection]:

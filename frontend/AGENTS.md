@@ -50,7 +50,7 @@ Do not create route, state, form, or component frameworks before the workflow ne
 ## Configuration
 
 - `src/lib/env.ts` is the only frontend environment boundary once implementation begins.
-- Keep `VITE_API_BASE_URL` as the public backend URL and validate it at application startup.
+- Keep `VITE_API_BASE_URL` as the backend URL for local development and validate it at application startup. In the hosted app it is empty, because the API serves the screens from its own address.
 - Never read `import.meta.env` directly from components or unrelated helpers.
 - Only `VITE_`-prefixed values are exposed to browser code. Never put secrets in frontend environment files.
 

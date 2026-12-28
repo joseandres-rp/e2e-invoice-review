@@ -55,6 +55,12 @@ class DatabaseUnavailableError(AppError):
     message = "The database is unavailable. Try again in a minute."
 
 
+class StorageUnavailableError(AppError):
+    status_code = 503
+    code = "storage_unavailable"
+    message = "The file storage is unavailable. Try again in a minute."
+
+
 class NotReviewableError(AppError):
     status_code = 409
     code = "not_reviewable"

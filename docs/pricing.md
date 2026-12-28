@@ -7,11 +7,12 @@ Pricing checked on 2026-07-19 for the project's Document Intelligence resource a
 | Component | Tier | Standing cost | Usage cost in this project |
 | --- | --- | ---: | ---: |
 | Azure resource group | Platform container | €0 | €0 |
-| Azure Document Intelligence | F0 in West Europe | €0 | First 500 analyzed pages per month are free |
-| Azure OpenAI `gpt-5.6-terra` | Global Standard in Sweden Central | $0 | Two token-metered calls per upload; an optional third call only when a correction email is requested |
-| FastAPI, React, uploaded files | Developer machine | No Azure charge | Local resources only |
+| Azure Document Intelligence | The Foundry resource in UK South (S0) | €0 | $0.01 per analyzed page. A separate F0 resource gives 500 free pages per month; the endpoint in `backend/.env` decides which one is used |
+| Azure OpenAI `gpt-5.6-terra` | Global Standard in UK South | $0 | Two token-metered calls per upload; an optional third call only when a correction email is requested |
+| FastAPI, React | Developer machine | No Azure charge | Local resources only |
 | Azure SQL Database | Free offer in UK South, serverless | €0 | First 100,000 vCore seconds, 32 GB of data, and 32 GB of backups per month are free. It pauses at the limit instead of charging |
-| Hosting, object storage | Not deployed | €0 | €0 |
+| Azure Blob Storage | Pay per use | €0 | A few cents per month for the original files |
+| Hosting | Not deployed | €0 | €0 |
 
 Each time the database wakes up, it stays on for at least an hour and uses at least 1,800 free vCore seconds. The monthly allowance covers about 55 separate sessions like that.
 
@@ -25,7 +26,7 @@ The evaluator sends 12 invoices to `prebuilt-invoice` and one fuel receipt to `p
 
 | Scenario | Price | Calculation | Full evaluation |
 | --- | ---: | ---: | ---: |
-| Current F0 resource | 500 pages/month free | 14 pages within allowance | **€0.00** |
+| F0 resource | 500 pages/month free | 14 pages within allowance | **€0.00** |
 | S0, USD retail | $10.00 / 1,000 prebuilt pages | 14 × $10 / 1,000 | **$0.14** |
 | S0, EUR reference | €8.7758 / 1,000 prebuilt pages | 14 × €8.7758 / 1,000 | **€0.1229**, about **€0.12** |
 
@@ -52,7 +53,7 @@ GL total                                                       = $0.0845
 complete 13-document Azure OpenAI envelope                     = $0.4420
 ```
 
-The complete set is therefore about **$0.44**, plus **€0.00** for Document Intelligence while the F0 allowance remains. One ordinary hybrid document is about **$0.034** under the same two-call envelope. Dense or multi-page documents can cost more; short receipts can cost less. Responses are not cached, so deleting and reprocessing creates new usage.
+The complete set is therefore about **$0.44**, plus **$0.14** for Document Intelligence on S0, or nothing on F0 while its allowance remains. One ordinary hybrid document is about **$0.034** under the same two-call envelope. Dense or multi-page documents can cost more; short receipts can cost less. Responses are not cached, so deleting and reprocessing creates new usage.
 
 ## Optional correction-email cost
 
