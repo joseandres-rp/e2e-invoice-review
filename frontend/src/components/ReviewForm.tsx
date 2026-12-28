@@ -1,9 +1,10 @@
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { padAmount } from '@/lib/format'
 import { AMOUNT_FIELDS, INVOICE_FIELDS, RECEIPT_FIELDS } from '@/lib/labels'
-import type { DocumentResult, FieldName, LedgerAccount } from '@/lib/types'
+import type { DocumentResult, FieldName, LedgerAccount, ReviewFields } from '@/lib/types'
 
 /** What is typed in the form. Empty text means the value is missing. */
 export type Draft = Record<FieldName, string> & { ledger_account: string }
@@ -34,7 +35,7 @@ export function ReviewForm({ result, accounts, draft, isReadOnly, onChange }: Pr
               step={type === 'number' ? '0.01' : undefined}
               maxLength={name === 'currency' ? 3 : undefined}
               value={draft[name]}
-              aria-describedby={isCorrected(result, name) ? `${name}-original` : undefined}
+              aria-describedby={`${name}-note`}
               onChange={(event) =>
                 onChange(
                   name,
@@ -42,11 +43,28 @@ export function ReviewForm({ result, accounts, draft, isReadOnly, onChange }: Pr
                 )
               }
             />
-            {isCorrected(result, name) && (
-              <p id={`${name}-original`} className="text-xs text-muted-foreground wrap-anywhere">
-                Corrected. Originally read: {originalText(result, name)}
-              </p>
-            )}
+            <p
+              id={`${name}-note`}
+              className="text-xs text-muted-foreground wrap-anywhere empty:hidden"
+            >
+              {noteFor(result, name)}
+            </p>
+            {!isReadOnly &&
+              result.conflicts.includes(name) &&
+              draft[name] !== readValue(result.second_reading, name) && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  aria-label={`Use this value for ${label}`}
+                  onClick={() => {
+                    onChange(name, readValue(result.second_reading, name))
+                    // The button disappears, so keep keyboard users at this field.
+                    document.getElementById(name)?.focus()
+                  }}
+                >
+                  Use this value
+                </Button>
+              )}
           </div>
         ))}
         {category && (
@@ -81,11 +99,21 @@ export function ReviewForm({ result, accounts, draft, isReadOnly, onChange }: Pr
   )
 }
 
-function originalText(result: DocumentResult, name: FieldName): string {
-  const value = result.original_fields?.[name] ?? 'nothing'
-  return AMOUNT_FIELDS.has(name) ? padAmount(value) : value
+/** Say where a value came from, unless Document Intelligence simply read it. */
+function noteFor(result: DocumentResult, name: FieldName): string | null {
+  if (result.corrected_fields.includes(name)) {
+    return `Corrected. Originally read: ${readValue(result.original_fields, name) || 'nothing'}`
+  }
+  if (result.filled_fields.includes(name)) {
+    return 'Read by the second AI. Document Intelligence found nothing.'
+  }
+  if (result.conflicts.includes(name)) {
+    return `The second AI read: ${readValue(result.second_reading, name)}`
+  }
+  return null
 }
 
-function isCorrected(result: DocumentResult, name: FieldName): boolean {
-  return result.corrected_fields.includes(name)
+function readValue(fields: ReviewFields | null, name: FieldName): string {
+  const value = fields?.[name] ?? ''
+  return AMOUNT_FIELDS.has(name) ? padAmount(value) : value
 }

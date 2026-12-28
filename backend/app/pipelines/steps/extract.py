@@ -1,7 +1,7 @@
 import asyncio
 
 from app.pipelines.pipeline import PipelineContext, Step
-from app.pipelines.steps.classify import ClassifyStep
+from app.pipelines.steps.read import ReadStep
 from app.schemas.common import DocumentType
 from app.schemas.invoice.model import Invoice
 from app.schemas.receipt.model import Receipt
@@ -12,10 +12,10 @@ class ExtractStep(Step[Invoice | Receipt]):
 
     name = "extract"
     label = "Extracting the details"
-    requires = (ClassifyStep,)
+    requires = (ReadStep,)
 
     async def run(self, context: PipelineContext) -> Invoice | Receipt:
-        if context.get(ClassifyStep).document_type == DocumentType.INVOICE:
+        if context.get(ReadStep).document_type == DocumentType.INVOICE:
             analyze = context.document_intelligence.analyze_invoice
         else:
             analyze = context.document_intelligence.analyze_receipt

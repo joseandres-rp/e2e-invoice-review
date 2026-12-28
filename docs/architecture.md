@@ -5,6 +5,7 @@ This page describes the starter project: a small local full-stack application bu
 ## Boundaries
 
 - Provider adapters normalize Azure responses before data reaches the domain.
+- Two AI services read each document independently. Document Intelligence is primary, and Azure OpenAI only fills values it missed. Disagreements are shown to the reviewer.
 - Deterministic invoice and receipt rules remain separate from model extraction.
 - Routes own HTTP concerns, a service owns orchestration, and a repository owns Azure SQL access.
 - Results are stored in Azure SQL as one row per document. The original files stay in `backend/data/documents/` on the local disk, named after the document ID.
@@ -21,8 +22,9 @@ flowchart LR
     user[Finance administrator] --> ui[React review UI]
     ui --> api[FastAPI]
     api --> providers[Azure provider adapters]
-    providers --> normalized[Normalized document data]
-    normalized --> rules[Deterministic finance rules]
+    providers --> readings[Two independent readings]
+    readings --> merged[Merged document data]
+    merged --> rules[Deterministic finance rules]
     rules --> db[(Azure SQL)]
     db --> ui
     ui -->|corrections and decision| api

@@ -615,4 +615,51 @@ pnpm build
 - [ ] A corrected document can be approved and reopened.
 - [ ] Closing the page while a document is processed leaves no file behind.
 
+## Slice: second AI reading
+
+### Outcome
+
+Azure OpenAI now reads the values as well as the document type. Values that Document Intelligence missed are filled in, and the screen says so. Where the two readings differ, the reviewer gets a warning and can take the other value with one click.
+
+### Why
+
+- **Document Intelligence stays primary.** The second reading fills gaps, but never replaces a value.
+- **One AI call, not two.** Azure OpenAI already received the whole file to detect its type, so it returns the values in the same answer. It runs first and never sees the other result, so the readings are independent.
+- **Fixed code decides, not a model.** The merge is a pure function, and filled values go through the same checks as all others.
+- **Missing must stay missing.** The instructions forbid guessing. An invented VAT ID could hide a real problem on an invoice.
+- **Formatting is not a conflict.** Capitals, spaces, and punctuation are ignored, so `NL 1234.B01` equals `NL1234B01`.
+- **A conflict warns, but doesn't block.** The second reading can be the wrong one, so a person decides.
+
+### Important locations
+
+- `backend/app/pipelines/document_reading.py`: the instructions and the answer's shape
+- `backend/app/invoices/merge.py`: filling values and finding conflicts
+- `backend/app/pipelines/steps/read.py` and `merge.py`: the two pipeline steps
+- `frontend/src/components/ReviewForm.tsx`: the notes under each field
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync ruff check app scripts
+cd ../frontend
+pnpm lint
+pnpm build
+```
+
+The table doesn't change. Documents you saved earlier still open, without a second reading.
+
+### What you should observe
+
+- Sample 05 now has its purchase order, marked as read by the second AI. Its VAT ID is still missing, because it isn't printed.
+- Sample 09 still warns about its purchase order for the same reason.
+- In our run, the second reading matched 154 of the 156 values in `samples/manifest.json`. One miss was only a difference in capitals. The other was the malformed VAT ID on sample 06, which it left empty.
+- None of the samples has a conflict.
+
+### Checkpoint
+
+- [ ] All 13 samples report exactly the issues listed in `samples/manifest.json`.
+- [ ] A filled value shows where it came from.
+- [ ] A value that isn't printed stays empty.
+
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).

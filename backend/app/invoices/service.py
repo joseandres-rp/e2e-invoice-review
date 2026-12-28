@@ -14,6 +14,7 @@ from app.errors import (
     StatusChangedError,
 )
 from app.invoices import storage
+from app.invoices.merge import find_conflicts
 from app.invoices.models import (
     DocumentRecord,
     DocumentResponse,
@@ -32,10 +33,10 @@ from app.invoices.validation import validate_document
 from app.pipelines.document_processing import DOCUMENT_PIPELINE
 from app.pipelines.pipeline import PipelineContext, StepResults
 from app.pipelines.steps import (
-    ClassifyStep,
     ExtractStep,
     LedgerStep,
-    NormalizeStep,
+    MergeStep,
+    ReadStep,
     ValidateStep,
 )
 from app.services.azure_document_intelligence import DocumentIntelligenceService
@@ -152,14 +153,17 @@ class DocumentService:
 
 def _to_processed(document_id: UUID, file_name: str, results: StepResults) -> ProcessedDocument:
     now = datetime.now(UTC)
+    merged = results.find(MergeStep)
     return ProcessedDocument(
         id=document_id,
         # The database keeps milliseconds.
         processed_at=now.replace(microsecond=now.microsecond // 1000 * 1000),
         file_name=file_name,
-        classification=results.get(ClassifyStep),
+        classification=results.get(ReadStep),
         extracted=results.find(ExtractStep),
-        document=results.find(NormalizeStep),
+        document=merged and merged.document,
+        second_reading=merged and merged.second_reading,
+        filled_fields=merged.filled_fields if merged else [],
         checks=results.find(ValidateStep) or [],
         ledger=results.find(LedgerStep),
     )
@@ -168,7 +172,8 @@ def _to_processed(document_id: UUID, file_name: str, results: StepResults) -> Pr
 def _to_response(record: DocumentRecord) -> DocumentResponse:
     """Combine what the pipeline found with the corrections, and check the result again."""
     processed = record.processed
-    document, original, fields, corrected, checks = processed.document, None, None, [], []
+    document, original, fields = processed.document, None, None
+    corrected, conflicts, checks = [], [], []
     if document is not None:
         original = fields = read_fields(document)
         if record.corrections is not None:
@@ -176,7 +181,13 @@ def _to_response(record: DocumentRecord) -> DocumentResponse:
             document = apply_fields(document, fields)
         corrected = changed_fields(original, fields)
         confidence = processed.extracted and processed.extracted.document_confidence
-        checks = validate_document(document, confidence, record.duplicate_of)
+        second = processed.second_reading
+        if second is not None:
+            # A person has already decided about a corrected value.
+            conflicts = [c for c in find_conflicts(original, second) if c not in corrected]
+        checks = validate_document(
+            document, confidence, record.duplicate_of, conflicts if second else None
+        )
 
     return DocumentResponse(
         **processed.model_copy(update={"document": document, "checks": checks}).__dict__,
@@ -186,6 +197,7 @@ def _to_response(record: DocumentRecord) -> DocumentResponse:
         fields=fields,
         original_fields=original,
         corrected_fields=corrected,
+        conflicts=conflicts,
         ledger_account=record.ledger_account or (processed.ledger and processed.ledger.account),
         can_approve=record.status == ReviewStatus.PENDING
         and document is not None

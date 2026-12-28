@@ -29,13 +29,13 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Portfolio value:** recruiters can see how accuracy was measured, which is stronger evidence than a claim in the README.
 - **Worth doing when:** the repository is shared or made public.
 
-## Fill missing fields with a second extraction
+## Read line items a second time
 
-- **Now:** a value that Document Intelligence misses stays empty. It did not return the purchase order printed on sample 05 or any line items from the scanned sample 11, and `prebuilt-receipt` has no field for a merchant VAT ID.
-- **Improvement:** add a pipeline step where Azure OpenAI reads the same file and fills only the missing fields, marking where each value came from.
-- **Best practice:** keep one primary source, never overwrite its values silently, and show provenance.
-- **Portfolio value:** shows how to combine two AI services with measurable gains on known gaps.
-- **Worth doing when:** now that the review screen exists, this is the next step. The client brief already asks for it.
+- **Now:** the second reading covers the values a reviewer can correct, not line items. Document Intelligence returned no line items for the scanned sample 11, so its ledger suggestion relied on the supplier name.
+- **Improvement:** let Azure OpenAI return the line items too, use them only when Document Intelligence found none, and show them on the review screen.
+- **Best practice:** a decision should rest on the best evidence available, and the reviewer should see that evidence.
+- **Portfolio value:** shows how to combine two AI services for lists, which is harder than for single values.
+- **Worth doing when:** ledger suggestions are measured, or are wrong because line items are missing. Longer answers cost more and take longer.
 
 ## Measure ledger suggestions
 

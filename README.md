@@ -12,11 +12,11 @@ Tutorial: <https://learn.datalumina.com/docs/invoice-review>
 - A fictional 13-document multilingual corpus
 - Safe environment templates
 - Exact dependency pins and lockfiles
-- A FastAPI backend that classifies, extracts, checks, suggests a ledger account, and saves the result
+- A FastAPI backend that reads each document with two AI services, merges and checks the values, suggests a ledger account, and saves the result
 - A React frontend to preview a document, follow its processing live, correct it, and approve or reject it, with a history of earlier ones
 - Bicep files and GitHub Actions pipelines for an Azure SQL database, described in [infrastructure](infrastructure/README.md)
 
-A second AI reading of missing values and the supplier correction email are not built yet. [The build-along guide](docs/build-along.md) describes every step so far.
+The supplier correction email is not built yet. [The build-along guide](docs/build-along.md) describes every step so far.
 
 ## Prerequisites
 

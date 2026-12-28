@@ -42,6 +42,12 @@ export type DocumentResult = {
   fields: ReviewFields | null
   original_fields: ReviewFields | null
   corrected_fields: FieldName[]
+  /** What the second AI read. Empty for documents processed before it existed. */
+  second_reading: ReviewFields | null
+  /** Missed by Document Intelligence, so taken from the second reading. */
+  filled_fields: FieldName[]
+  /** Both found a value, but not the same one. */
+  conflicts: FieldName[]
   ledger_account: string | null
   can_approve: boolean
 }

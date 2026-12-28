@@ -11,7 +11,7 @@ from pydantic import BaseModel, StringConstraints
 from app.accounting.catalog import LedgerAccount
 from app.invoices.review import ReviewFields, ReviewInput
 from app.invoices.validation import ValidationCheck
-from app.pipelines.document_classification import DocumentClassification
+from app.pipelines.document_reading import DocumentClassification
 from app.pipelines.ledger_classification import LedgerClassification
 from app.schemas.common import DocumentType
 from app.schemas.financial_document.model import FinancialDocument
@@ -37,6 +37,9 @@ class ProcessedDocument(BaseModel):
     classification: DocumentClassification
     extracted: Invoice | Receipt | None
     document: FinancialDocument | None
+    # Empty for documents processed before there was a second reading.
+    second_reading: ReviewFields | None = None
+    filled_fields: list[str] = []
     checks: list[ValidationCheck]
     ledger: LedgerClassification | None
 
@@ -62,6 +65,7 @@ class DocumentResponse(ProcessedDocument):
     fields: ReviewFields | None
     original_fields: ReviewFields | None
     corrected_fields: list[str]
+    conflicts: list[str]
     ledger_account: LedgerAccount | None
     can_approve: bool
 

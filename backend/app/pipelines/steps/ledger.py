@@ -1,6 +1,6 @@
 from app.pipelines.ledger_classification import LedgerClassification, classify_ledger
 from app.pipelines.pipeline import PipelineContext, Step
-from app.pipelines.steps.normalize import NormalizeStep
+from app.pipelines.steps.merge import MergeStep
 
 
 class LedgerStep(Step[LedgerClassification]):
@@ -8,7 +8,7 @@ class LedgerStep(Step[LedgerClassification]):
 
     name = "ledger"
     label = "Suggesting a ledger account"
-    requires = (NormalizeStep,)
+    requires = (MergeStep,)
 
     async def run(self, context: PipelineContext) -> LedgerClassification:
-        return await classify_ledger(context.get(NormalizeStep), context.openai)
+        return await classify_ledger(context.get(MergeStep).document, context.openai)

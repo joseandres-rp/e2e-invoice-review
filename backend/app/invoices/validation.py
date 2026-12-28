@@ -1,5 +1,6 @@
 """Northstar's rules for invoices and receipts. Pure functions: no network, no database."""
 
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
@@ -41,12 +42,13 @@ def validate_document(
     document: FinancialDocument,
     confidence: float | None = None,
     duplicate_of: str | None = None,
+    conflicts: Sequence[str] | None = None,
 ) -> list[ValidationCheck]:
     if document.document_type == DocumentType.RECEIPT:
         checks = _receipt_checks(document)
     else:
         checks = _invoice_checks(document, duplicate_of)
-    return [*checks, check_confidence(confidence)]
+    return [*checks, check_conflicts(conflicts), check_confidence(confidence)]
 
 
 def _invoice_checks(document: FinancialDocument, duplicate_of: str | None) -> list[ValidationCheck]:
@@ -147,6 +149,18 @@ def check_purchase_order(purchase_order: str | None) -> ValidationCheck:
         message = "No purchase order was found."
         return _failed(name, message, f"{name}_missing", Severity.WARNING)
     return _passed(name, "Found.")
+
+
+def check_conflicts(conflicts: Sequence[str] | None) -> ValidationCheck:
+    """The primary value is kept, so a person should compare it with the document."""
+    name = "conflict"
+    if conflicts is None:
+        return _not_checked(name, "This document was only read once.")
+    if conflicts:
+        fields = ", ".join(conflicts).replace("_", " ").replace("vat id", "VAT ID")
+        message = f"The two AI readings differ for: {fields}."
+        return _failed(name, message, "reading_conflict", Severity.WARNING)
+    return _passed(name, "The two AI readings agree.")
 
 
 def check_confidence(confidence: float | None) -> ValidationCheck:

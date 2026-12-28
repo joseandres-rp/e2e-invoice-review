@@ -23,9 +23,9 @@ backend/
 ├── app/
 │   ├── main.py              # FastAPI construction and dependency wiring
 │   ├── config.py            # Provider settings and fixed application config
-│   ├── invoices/            # HTTP, orchestration, persistence, and policy by module
+│   ├── invoices/            # HTTP, orchestration, persistence, merging, and policy
 │   ├── accounting/          # Fixed GL catalog and validated selections
-│   ├── document_review/     # Provider-independent review and reconciliation
+│   ├── pipelines/           # Processing steps, AI instructions, and their typed answers
 │   ├── correction_email/    # Eligibility and provider-independent draft models
 │   └── services/            # Azure SDK adapters; SDK types stop here
 ├── scripts/                 # Database setup, explicit provider checks, and corpus evaluations

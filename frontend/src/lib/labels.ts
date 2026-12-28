@@ -29,6 +29,7 @@ export const CHECK_LABELS: Record<string, string> = {
   receipt_total: 'Subtotal plus VAT',
   duplicate: 'Duplicate invoice',
   purchase_order: 'Purchase order',
+  conflict: 'Different readings',
   confidence: 'Reading confidence',
 }
 
