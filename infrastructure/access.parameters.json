@@ -10,6 +10,9 @@
     },
     "foundryName": {
       "value": "aif-core-sandbox"
+    },
+    "foundryProjectName": {
+      "value": "proj-invoice-review-sandbox"
     }
   }
 }

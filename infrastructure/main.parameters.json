@@ -26,6 +26,9 @@
     "foundryName": {
       "value": "aif-core-sandbox"
     },
+    "foundryProjectName": {
+      "value": "proj-invoice-review-sandbox"
+    },
     "modelDeploymentName": {
       "value": "gpt-5.6-terra"
     }

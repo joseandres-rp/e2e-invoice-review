@@ -20,8 +20,16 @@ param storageAccountName string
 @maxLength(64)
 param foundryName string
 
+@description('Name of the Foundry project that holds the agents.')
+@minLength(2)
+@maxLength(64)
+param foundryProjectName string
+
 @description('Object IDs of the developers who run the app on their own computer. Pass them when deploying; never commit them.')
 param developerObjectIds string[] = []
+
+@description('Object IDs of the identities that publish the agents, such as the one GitHub uses. Pass them when deploying; never commit them.')
+param agentPublisherObjectIds string[] = []
 
 resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2024-11-30' = {
   name: appIdentityName
@@ -47,6 +55,33 @@ module developers 'modules/data-access.bicep' = [
       principalType: 'User'
       storageAccountName: storageAccountName
       foundryName: foundryName
+    }
+  }
+]
+
+resource foundry 'Microsoft.CognitiveServices/accounts@2026-09-01' existing = {
+  name: foundryName
+
+  resource project 'projects' existing = {
+    name: foundryProjectName
+  }
+}
+
+// Create and change agents. The narrower Foundry Agent Consumer role can only call them.
+resource foundryUser 'Microsoft.Authorization/roleDefinitions@2022-04-01' existing = {
+  scope: subscription()
+  name: '53ca6127-db72-4b80-b1b0-d745d6d5456d'
+}
+
+resource agentPublishers 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for objectId in agentPublisherObjectIds: {
+    // Only this project, because other projects share the Foundry resource.
+    scope: foundry::project
+    name: guid(foundry::project.id, objectId, foundryUser.id)
+    properties: {
+      principalId: objectId
+      principalType: 'ServicePrincipal'
+      roleDefinitionId: foundryUser.id
     }
   }
 ]
