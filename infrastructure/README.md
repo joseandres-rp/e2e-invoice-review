@@ -6,8 +6,10 @@ Bicep files for the project's Azure resources, and for the Container Apps enviro
 | --- | --- | --- |
 | SQL server | `sql-invoice-review-sandbox` | Microsoft Entra sign-in only, no SQL password |
 | Database | `sqldb-invoice-review-sandbox` | Free offer, pauses when the monthly allowance runs out |
+| Storage account | `stinvoicereviewsandbox` | Original files in the private container `documents`. No account keys |
+| Managed identity | `id-invoice-review-sandbox` | What the hosted app signs in with. No password |
 
-The SQL resources go into the existing resource group `rg-invoice-review-sandbox`. The group also holds resources that are not managed here, so never delete it.
+These resources go into the existing resource group `rg-invoice-review-sandbox`. The group also holds resources that are not managed here, so never delete it.
 
 The commands below are for PowerShell, from the repository root. They need the Azure CLI and an account that owns the resource group.
 
@@ -24,7 +26,7 @@ $objectId = az ad signed-in-user show --query id -o tsv
 
 You become the administrator of the SQL server. Your details are passed on the command line and are not saved in the repository.
 
-Preview first. It must show two resources to create and none to change or delete:
+Preview first. It must show six resources to create, three for SQL and three for storage, and none to change or delete:
 
 ```powershell
 az deployment group what-if --name infra-invoice-review-sandbox-manual --resource-group rg-invoice-review-sandbox --template-file infrastructure/main.bicep --parameters '@infrastructure/main.parameters.json' --parameters sqlAdministratorLogin=$login sqlAdministratorObjectId=$objectId
@@ -46,7 +48,7 @@ az sql db show --resource-group rg-invoice-review-sandbox --server sql-invoice-r
 
 ## 2. Allow your computer
 
-The firewall blocks every address at first. Allow your own, and choose a name that describes the computer:
+The database firewall lets in Azure services, because the hosted app has no fixed address, and blocks everything else. The Microsoft Entra sign-in still decides who can read the data. Allow your own address, and choose a name that describes the computer:
 
 ```powershell
 $ip = (Invoke-RestMethod https://api.ipify.org)
@@ -74,7 +76,7 @@ Both settings matter. If the workflow runs before the environment exists, GitHub
 
 ### Create the identity
 
-It gets two SQL roles on this resource group, and no rights over the other resources in it:
+It gets two SQL roles and one storage role on this resource group. It has no rights over the other resources in it, and can't hand out permissions:
 
 ```powershell
 $appId = az ad app create --display-name sp-invoice-review-sandbox --query appId -o tsv
@@ -82,6 +84,7 @@ $spId = az ad sp create --id $appId --query id -o tsv
 $groupId = az group show --name rg-invoice-review-sandbox --query id -o tsv
 az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal --role "SQL Server Contributor" --scope $groupId
 az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal --role "SQL Security Manager" --scope $groupId
+az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal --role "Storage Account Contributor" --scope $groupId
 ```
 
 If the identity already exists, only read its ID:
@@ -169,10 +172,43 @@ The first preview shows four resources to create: the environment, its log setti
 az deployment group create --name core-sandbox-manual --resource-group rg-core-sandbox --template-file infrastructure/core/main.bicep --parameters '@infrastructure/core/main.parameters.json' --parameters appDeployerObjectIds="['$deployer']" --query properties.outputs
 ```
 
+## 5. Identity and permissions
+
+`access.bicep` creates `id-invoice-review-sandbox` and gives it, and you, two roles:
+
+| Role | Only on | For |
+| --- | --- | --- |
+| Storage Blob Data Contributor | The `documents` container | Saving, reading, and deleting files |
+| Cognitive Services User | `aif-core-sandbox` | Document Intelligence and the model |
+
+Owning the resource group is not enough: an owner manages resources, but can't read files or call a model without a key.
+
+Deploy it by hand after the storage exists. Preview first:
+
+```powershell
+az deployment group what-if --name access-invoice-review-sandbox-manual --resource-group rg-invoice-review-sandbox --template-file infrastructure/access.bicep --parameters '@infrastructure/access.parameters.json' --parameters developerObjectIds="['$(az ad signed-in-user show --query id -o tsv)']"
+```
+
+Then deploy. New permissions can take some minutes to work:
+
+```powershell
+az deployment group create --name access-invoice-review-sandbox-manual --resource-group rg-invoice-review-sandbox --template-file infrastructure/access.bicep --parameters '@infrastructure/access.parameters.json' --parameters developerObjectIds="['$(az ad signed-in-user show --query id -o tsv)']" --query properties.provisioningState
+```
+
+`RoleAssignmentExists` means you already have one of these roles, given by hand. Remove that one and deploy again.
+
+The database keeps its own list of users. Open it in the Azure portal, choose **Query editor**, and let the app read and write rows, but not change tables:
+
+```sql
+CREATE USER [id-invoice-review-sandbox] FROM EXTERNAL PROVIDER;
+ALTER ROLE db_datareader ADD MEMBER [id-invoice-review-sandbox];
+ALTER ROLE db_datawriter ADD MEMBER [id-invoice-review-sandbox];
+```
+
 ## What the pipelines do
 
 - **Infrastructure check** runs on pull requests. It lints and builds the Bicep files and has no access to Azure.
-- **Infrastructure deploy** runs when these files change on `main`, or by hand. It ignores `core/`. The **Preview the Azure changes** job shows what would change. The **Deploy to Azure** job then waits until you approve it.
+- **Infrastructure deploy** runs when these files change on `main`, or by hand. It ignores `core/` and the permissions in `access.bicep`. The **Preview the Azure changes** job shows what would change. The **Deploy to Azure** job then waits until you approve it.
 
 In Azure, open **Deployments** in the resource group. `infra-invoice-review-sandbox-12` is workflow run 12, and `infra-invoice-review-sandbox-12-sql` is its SQL module.
 
@@ -180,8 +216,10 @@ In Azure, open **Deployments** in the resource group. `infra-invoice-review-sand
 
 ## Clean up
 
-This deletes the server, the database, and all stored reviews. It cannot be undone, and it leaves the rest of the group alone. Never delete `rg-core-sandbox`, because other projects use it:
+This deletes the server, the database, all stored reviews, the original files, and the app's identity. It cannot be undone, and it leaves the rest of the group alone. Never delete `rg-core-sandbox`, because other projects use it:
 
 ```powershell
 az sql server delete --resource-group rg-invoice-review-sandbox --name sql-invoice-review-sandbox
+az storage account delete --resource-group rg-invoice-review-sandbox --name stinvoicereviewsandbox
+az identity delete --resource-group rg-invoice-review-sandbox --name id-invoice-review-sandbox
 ```

@@ -7,6 +7,9 @@
     },
     "sqlDatabaseName": {
       "value": "sqldb-invoice-review-sandbox"
+    },
+    "storageAccountName": {
+      "value": "stinvoicereviewsandbox"
     }
   }
 }
