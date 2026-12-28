@@ -43,6 +43,11 @@ param appIdentityName string
 @maxLength(64)
 param foundryName string
 
+@description('Name of the Foundry project that holds the agents.')
+@minLength(2)
+@maxLength(64)
+param foundryProjectName string
+
 @description('Name of the model deployment in the Foundry resource.')
 @minLength(1)
 @maxLength(64)
@@ -104,6 +109,10 @@ module containerApp 'modules/container-app.bicep' = if (!empty(loginClientId)) {
       { name: 'AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT', value: 'https://${foundryName}.services.ai.azure.com/' }
       { name: 'AZURE_OPENAI_ENDPOINT', value: 'https://${foundryName}.openai.azure.com/openai/v1' }
       { name: 'AZURE_OPENAI_DEPLOYMENT', value: modelDeploymentName }
+      {
+        name: 'FOUNDRY_PROJECT_ENDPOINT'
+        value: 'https://${foundryName}.services.ai.azure.com/api/projects/${foundryProjectName}'
+      }
     ]
   }
 }

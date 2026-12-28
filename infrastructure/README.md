@@ -185,18 +185,25 @@ az deployment group create --name core-sandbox-manual --resource-group rg-core-s
 | Storage Blob Data Contributor | The `documents` container | Saving, reading, and deleting files |
 | Cognitive Services User | `aif-core-sandbox` | Document Intelligence and the model |
 
+It also gives GitHub's identity **Foundry User** on the project `proj-invoice-review-sandbox`, so the pipeline can publish agents. That role can change or delete everything in the project, but nothing outside it.
+
 Owning the resource group is not enough: an owner manages resources, but can't read files or call a model without a key.
 
-Deploy it by hand after the storage exists. Preview first:
+Deploy it by hand after the storage exists. Look up both IDs, then preview:
 
 ```powershell
-az deployment group what-if --name access-invoice-review-sandbox-manual --resource-group rg-invoice-review-sandbox --template-file infrastructure/access.bicep --parameters '@infrastructure/access.parameters.json' --parameters developerObjectIds="['$(az ad signed-in-user show --query id -o tsv)']"
+$developer = az ad signed-in-user show --query id -o tsv
+$publisher = az ad sp list --display-name sp-invoice-review-sandbox --query "[0].id" -o tsv
 ```
 
-Then deploy. New permissions can take some minutes to work:
+```powershell
+az deployment group what-if --name access-invoice-review-sandbox-manual --resource-group rg-invoice-review-sandbox --template-file infrastructure/access.bicep --parameters '@infrastructure/access.parameters.json' --parameters developerObjectIds="['$developer']" agentPublisherObjectIds="['$publisher']"
+```
+
+Then deploy, in the same terminal. New permissions can take some minutes to work:
 
 ```powershell
-az deployment group create --name access-invoice-review-sandbox-manual --resource-group rg-invoice-review-sandbox --template-file infrastructure/access.bicep --parameters '@infrastructure/access.parameters.json' --parameters developerObjectIds="['$(az ad signed-in-user show --query id -o tsv)']" --query properties.provisioningState
+az deployment group create --name access-invoice-review-sandbox-manual --resource-group rg-invoice-review-sandbox --template-file infrastructure/access.bicep --parameters '@infrastructure/access.parameters.json' --parameters developerObjectIds="['$developer']" agentPublisherObjectIds="['$publisher']" --query properties.provisioningState
 ```
 
 `RoleAssignmentExists` means you already have one of these roles, given by hand. Remove that one and deploy again.
