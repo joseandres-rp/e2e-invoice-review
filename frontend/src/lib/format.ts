@@ -6,10 +6,15 @@ export function formatMoney(amount: string, currency: string | null): string {
   return new Intl.NumberFormat(LOCALE, { style: 'currency', currency }).format(Number(amount))
 }
 
-export function formatDate(isoDate: string): string {
-  // The API sends a date without a time. UTC keeps the day the same everywhere.
-  return new Intl.DateTimeFormat(LOCALE, { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(isoDate),
+/** Write a decimal like 125.0 with two decimals. Other text stays the same. */
+export function padAmount(value: string): string {
+  return /^-?\d+(\.\d?)?$/.test(value) ? Number(value).toFixed(2) : value
+}
+
+/** A moment in the reader's own time zone. */
+export function formatDateTime(isoDateTime: string): string {
+  return new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' }).format(
+    new Date(isoDateTime),
   )
 }
 

@@ -15,11 +15,11 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 
 ## Let a reviewer correct the document type
 
-- **Now:** `process_document()` trusts the classification, so a misclassified file goes through the wrong extraction model.
-- **Improvement:** show the type and its reason in the review screen, and let the reviewer change the type and run extraction again.
+- **Now:** the review screen shows the type and its reason, but the type can't be changed. A misclassified file goes through the wrong extraction model.
+- **Improvement:** let the reviewer change the type and run extraction again.
 - **Best practice:** a person should be able to override a model decision that controls everything after it.
 - **Portfolio value:** demonstrates a real human-in-the-loop workflow that a visitor can try.
-- **Worth doing when:** the review screen exists.
+- **Worth doing when:** a real document is misclassified.
 
 ## Publish the evaluation scripts
 
@@ -29,53 +29,29 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Portfolio value:** recruiters can see how accuracy was measured, which is stronger evidence than a claim in the README.
 - **Worth doing when:** the repository is shared or made public.
 
-## Add the remaining Northstar policy rules
+## Read line items a second time
 
-- **Now:** the `validate` step checks VAT ID format and totals only. Samples 05, 07, 09, and 10 have a missing VAT ID, the wrong customer, a missing purchase order, and a duplicate, and none of these is reported as a problem yet.
-- **Improvement:** add the other rules from the client brief to `backend/app/invoices/validation.py`. Ignore spaces when comparing VAT IDs: sample 09 is extracted as `NL 123456782B90`.
-- **Best practice:** business policy stays in plain, deterministic code that is separate from what the models extract.
-- **Portfolio value:** every issue code in the sample manifest would be covered, which shows a complete business requirement.
-- **Worth doing when:** documents can be approved or rejected. Duplicate detection also needs the database.
+- **Now:** the second reading covers the values a reviewer can correct, not line items. Document Intelligence returned no line items for the scanned sample 11, so its ledger suggestion relied on the supplier name.
+- **Improvement:** let Azure OpenAI return the line items too, use them only when Document Intelligence found none, and show them on the review screen.
+- **Best practice:** a decision should rest on the best evidence available, and the reviewer should see that evidence.
+- **Portfolio value:** shows how to combine two AI services for lists, which is harder than for single values.
+- **Worth doing when:** ledger suggestions are measured, or are wrong because line items are missing. Longer answers cost more and take longer.
 
-## Fill missing fields with a second extraction
+## Measure ledger suggestions
 
-- **Now:** a value that Document Intelligence misses stays empty. It did not return the purchase order printed on sample 05 or any line items from the scanned sample 11, and `prebuilt-receipt` has no field for a merchant VAT ID.
-- **Improvement:** add a pipeline step where Azure OpenAI reads the same file and fills only the missing fields, marking where each value came from.
-- **Best practice:** keep one primary source, never overwrite its values silently, and show provenance.
-- **Portfolio value:** shows how to combine two AI services with measurable gains on known gaps.
-- **Worth doing when:** the review screen can show the source of each value. The client brief already asks for this.
+- **Now:** the reviewer confirms or changes one suggested account per document. The sample manifest has no expected accounts, and most sample line items are generic ("Facility service item 1"), so accuracy was only judged by hand.
+- **Improvement:** add an expected account and realistic line items to the samples, then report accuracy. Compare the suggestions with the accounts reviewers choose. Later, suggest an account per line item for mixed purchases.
+- **Best practice:** measure model quality against labelled data, and learn from corrections.
+- **Portfolio value:** an accuracy figure with a reproducible evaluation is far more convincing than a demo.
+- **Worth doing when:** before publishing any claim about ledger accuracy.
 
-## Measure and override ledger suggestions
+## Give saved results a version
 
-- **Now:** the pipeline suggests one general ledger account per document. The sample manifest has no expected accounts, so results were only judged by hand, and most sample line items are generic ("Facility service item 1"), which leaves the supplier name as the main clue.
-- **Improvement:** add an expected account and realistic line items to the samples, report accuracy, and let the reviewer change the suggestion. Later, suggest an account per line item for mixed purchases.
-- **Best practice:** measure model quality against labelled data, and keep a person responsible for accounting decisions.
-- **Portfolio value:** an accuracy figure with a reproducible evaluation is far more convincing than a demo, and corrections show a complete human-in-the-loop design.
-- **Worth doing when:** the review screen exists, or before publishing any claim about ledger accuracy.
-
-## Store and reload typed step results
-
-- **Now:** `StepResults.to_json()` turns the output of every step into plain JSON, but there is no single call that loads it back into the Pydantic models.
-- **Improvement:** when saving to the database, store each step result with its step name and a schema version, and load it with the model of that step.
-- **Best practice:** stored data should be validated when it is read, and old records should stay readable after a step changes.
-- **Portfolio value:** shows that an extensible design was carried through to storage, including how it copes with change.
-- **Worth doing when:** results are saved in Azure SQL.
-
-## Save reviews and show their history
-
-- **Now:** the API returns the result once and keeps nothing. Closing the page loses it, and processing the file again costs new Azure calls.
-- **Improvement:** save each result in Azure SQL, with endpoints to list, open, decide on, and delete a review.
-- **Best practice:** a paid result should be stored once, and a financial decision should leave a record of who approved what.
-- **Portfolio value:** turns a processing endpoint into a complete review workflow, with database design a recruiter can inspect.
-- **Worth doing when:** next. The client brief asks for history, decisions, and duplicate detection, and all three need stored data.
-
-## Report progress while a document is processed
-
-- **Now:** one request waits for up to three Azure calls. In our tests that took 7 to 10 seconds, with no sign of which step is running.
-- **Improvement:** stream an event after each pipeline step, so the page can show classification, extraction, and checks as they finish.
-- **Best practice:** long operations should show progress, and results that are ready should not wait for the slowest step.
-- **Portfolio value:** makes the pipeline visible in a demo instead of hiding it behind a spinner.
-- **Worth doing when:** the frontend has a working upload screen and the wait feels too long.
+- **Now:** each result is saved as the complete API response and checked against the Pydantic model when it is opened. If that model changes in an incompatible way, older documents can no longer be opened.
+- **Improvement:** store a version number with each result, and convert older versions when they are read.
+- **Best practice:** old records should stay readable after the code changes.
+- **Portfolio value:** shows that stored data was designed to outlive the first version of the app.
+- **Worth doing when:** a field of a saved result is renamed or removed. New optional fields don't need it.
 
 ## Generate the frontend types from the API
 
@@ -83,7 +59,7 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Improvement:** generate the types from the OpenAPI schema that FastAPI already publishes at `/openapi.json`.
 - **Best practice:** a contract between two systems should have one source, so a breaking change fails the build instead of the demo.
 - **Portfolio value:** shows end-to-end type safety from Pydantic to React.
-- **Worth doing when:** the full review screen uses most of the response. It needs one more development dependency.
+- **Worth doing when:** the next time the response changes, because the review screen now uses most of it. It needs one more development dependency.
 
 ## Offer a sample document to try
 
@@ -108,3 +84,51 @@ Ideas worth revisiting that are not part of the current build. Each entry record
 - **Best practice:** a known limit should raise a warning before it causes an outage.
 - **Portfolio value:** shows cost and availability were considered, not only deployment.
 - **Worth doing when:** the app is used often enough to come near the limit. Check what the alert costs first.
+
+## Keep original files in Azure Blob Storage
+
+- **Now:** the originals are in a folder on one computer. Another computer shows the same history, but can't open the files.
+- **Improvement:** store them in a private Blob Storage container defined in Bicep, with Microsoft Entra sign-in.
+- **Best practice:** the record and its evidence should have the same lifetime, access rules, and backups.
+- **Portfolio value:** completes the cloud storage design next to the database, without passwords or public links.
+- **Worth doing when:** the app is used from more than one computer, or is hosted.
+
+## Search and page through the history
+
+- **Now:** the history shows the 100 newest documents. Older ones are saved but can't be reached from the screen.
+- **Improvement:** add search by supplier or number, a filter for failed checks, and pages.
+- **Best practice:** a list that grows should be filtered by the database, not by the browser.
+- **Portfolio value:** shows query design with an index chosen for a real screen.
+- **Worth doing when:** there are more documents than fit comfortably in one list.
+
+## Record who decided
+
+- **Now:** the app saves when a document was approved or rejected, but not by whom, because it has no login.
+- **Improvement:** add sign-in with Microsoft Entra ID, and save the person with each decision.
+- **Best practice:** an approval should always be traceable to a person.
+- **Portfolio value:** shows identity and access control, which every finance application needs.
+- **Worth doing when:** more than one person uses the app, or before it is hosted publicly.
+
+## Keep the full decision history
+
+- **Now:** only the latest decision is saved. Reopening a document clears its earlier date and reason.
+- **Improvement:** add a table with one row for each correction, approval, rejection, and reopening, and never change those rows.
+- **Best practice:** financial records need an audit trail that shows what changed and when.
+- **Portfolio value:** shows an append-only audit log, a common requirement in accounting software.
+- **Worth doing when:** decisions need to be explained later. It is most useful together with a login.
+
+## Sign in to Azure OpenAI without a key
+
+- **Now:** the backend calls Azure OpenAI with an API key from `backend/.env`. The database already uses Microsoft Entra sign-in.
+- **Improvement:** use `DefaultAzureCredential` for Azure OpenAI too, give each user or app only the role it needs, and turn off key access on the resource.
+- **Best practice:** a key can leak, never expires by itself, and doesn't show who used it. A sign-in is short-lived and can be removed for one person.
+- **Portfolio value:** shows one passwordless approach across all Azure services, a common security requirement in companies.
+- **Worth doing when:** the app is hosted or shared with other developers. It needs no new package, because `azure-identity` is already installed.
+
+## Keep a record of correction requests
+
+- **Now:** a correction email is drafted on request and not saved. The history doesn't show that a supplier was contacted, or about what.
+- **Improvement:** let the reviewer mark a request as sent, save the final text and date with the document, and show "Waiting for supplier" in the history.
+- **Best practice:** a request to someone outside the company should be traceable, so it isn't sent twice or forgotten.
+- **Portfolio value:** closes the loop from finding a problem to receiving a corrected invoice.
+- **Worth doing when:** several corrections are open at the same time, or more than one person handles them.

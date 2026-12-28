@@ -30,6 +30,7 @@ class FinancialDocument(Schema):
     issue_date: date | None = None
     due_date: date | None = None
     purchase_order: str | None = None
+    expense_category: str | None = None
 
     currency: str | None = None
     subtotal: Decimal | None = None

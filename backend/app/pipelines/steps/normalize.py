@@ -9,6 +9,7 @@ class NormalizeStep(Step[FinancialDocument]):
     """Turn an invoice or a receipt into one shared shape."""
 
     name = "normalize"
+    label = "Organizing the data"
     requires = (ExtractStep,)
 
     async def run(self, context: PipelineContext) -> FinancialDocument:

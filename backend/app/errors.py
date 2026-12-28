@@ -41,3 +41,39 @@ class ProviderError(AppError):
     status_code = 502
     code = "provider_error"
     message = "The document service is unavailable. Try again later."
+
+
+class DocumentNotFoundError(AppError):
+    status_code = 404
+    code = "document_not_found"
+    message = "This document is no longer in the history."
+
+
+class DatabaseUnavailableError(AppError):
+    status_code = 503
+    code = "database_unavailable"
+    message = "The database is unavailable. Try again in a minute."
+
+
+class NotReviewableError(AppError):
+    status_code = 409
+    code = "not_reviewable"
+    message = "Only invoices and receipts can be reviewed."
+
+
+class ApprovalBlockedError(AppError):
+    status_code = 409
+    code = "approval_blocked"
+    message = "This document still has errors. Correct them before approving it."
+
+
+class NothingToCorrectError(AppError):
+    status_code = 409
+    code = "nothing_to_correct"
+    message = "There is nothing to ask the supplier about this document."
+
+
+class StatusChangedError(AppError):
+    status_code = 409
+    code = "status_changed"
+    message = "This document was approved, rejected, or reopened elsewhere. Open it again."

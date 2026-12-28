@@ -12,7 +12,7 @@ Read [../AGENTS.md](../AGENTS.md) first. The root file contains the project-wide
 - Azure AI Document Intelligence and Azure OpenAI behind provider adapters.
 - Ruff for linting and import/style checks.
 
-The stack is locked unless Dave explicitly approves a change.
+The stack is locked unless a change is explicitly approved.
 
 ## Layout
 
@@ -23,12 +23,12 @@ backend/
 ├── app/
 │   ├── main.py              # FastAPI construction and dependency wiring
 │   ├── config.py            # Provider settings and fixed application config
-│   ├── invoices/            # HTTP, orchestration, persistence, and policy by module
+│   ├── invoices/            # HTTP, orchestration, persistence, merging, and policy
 │   ├── accounting/          # Fixed GL catalog and validated selections
-│   ├── document_review/     # Provider-independent review and reconciliation
+│   ├── pipelines/           # Processing steps, AI instructions, and their typed answers
 │   ├── correction_email/    # Eligibility and provider-independent draft models
-│   └── providers/           # Azure SDK adapters; SDK types stop here
-├── scripts/                 # Explicit provider checks and corpus evaluations
+│   └── services/            # Azure SDK adapters; SDK types stop here
+├── scripts/                 # Database setup, explicit provider checks, and corpus evaluations
 ├── pyproject.toml
 └── uv.lock
 ```
@@ -39,7 +39,8 @@ Do not create empty architectural layers before the tutorial reaches them.
 
 - Routes own HTTP parsing, response models, and status-code translation.
 - Services orchestrate the user workflow and depend on explicit interfaces.
-- Repositories own `mssql-python` and all SQL. Always pass values as query parameters, never by building SQL text.
+- Repositories own `mssql-python` and all SQL. Always pass values as query parameters, never by building SQL text. Change the table in `app/invoices/schema.sql`, which must stay safe to run again.
+- Connections come from `app/services/azure_sql.py`, one per operation. They sign in with Microsoft Entra; never add a SQL password. Keep connection pooling off, or the database never sleeps.
 - Provider adapters are the only modules allowed to expose third-party SDK types.
 - Deterministic validation and reconciliation remain separate from AI extraction or generation.
 - Keep public functions typed and modules focused. Prefer dataclasses, enums, `pathlib`, and other standard-library capabilities over helper packages.
@@ -58,7 +59,7 @@ Do not create empty architectural layers before the tutorial reaches them.
 
 ## Dependencies
 
-- Never add a dependency without Dave's explicit approval.
+- Never add a dependency without explicit approval.
 - Use exact direct versions and commit `uv.lock` with every approved dependency change.
 - Keep `add-bounds = "exact"` and `exclude-newer = "7 days"` under `[tool.uv]`.
 - Install with `uv sync --locked`.

@@ -6,7 +6,7 @@ Read `docs/client-brief.md`, `docs/architecture.md`, and `docs/build-along.md` b
 
 - Backend: Python 3.12+, uv, FastAPI, Pydantic v2, `mssql-python`, Azure SQL Database.
 - Extraction: Azure AI Document Intelligence `prebuilt-invoice` and `prebuilt-receipt`.
-- Independent review and categorization: Azure OpenAI Responses API with Entra authentication and strict structured output.
+- Independent review and categorization: Azure OpenAI Responses API with an API key and strict structured output.
 - VAT checks: local EU structure/checksum validation with `python-stdnum`; no live VIES claim.
 - Frontend: Vite, React, TypeScript strict, Tailwind CSS, pnpm.
 - Infrastructure: Bicep and GitHub Actions pipelines. Read `infrastructure/AGENTS.md` before changing it.
@@ -14,8 +14,8 @@ Read `docs/client-brief.md`, `docs/architecture.md`, and `docs/build-along.md` b
 
 ## Boundaries
 
-- Azure SDK types stop in `backend/app/providers/azure_document_intelligence.py`.
-- OpenAI SDK types stop in the provider adapters under `backend/app/providers/`, including document review, GL suggestion, and correction-email drafting.
+- Azure SDK types stop in `backend/app/services/azure_document_intelligence.py`.
+- OpenAI SDK types stop in the adapters under `backend/app/services/`, including document review, GL suggestion, and correction-email drafting.
 - The document reviewer receives the original PDF/PNG/JPEG and returns classification plus provider-independent structured fields. Document Intelligence remains primary; deterministic merging only fills its missing fields and exposes provenance.
 - The GL categorizer receives normalized invoice fields only.
 - The GL catalog and selection validation live in `backend/app/accounting/`; model output never becomes business policy.

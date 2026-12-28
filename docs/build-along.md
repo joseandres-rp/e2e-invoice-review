@@ -507,4 +507,206 @@ Follow [the infrastructure guide](../infrastructure/README.md) to preview, deplo
 - [ ] The `sandbox` environment requires a reviewer and allows only `main`.
 - [ ] The deployment workflow waits for approval, then succeeds.
 
+## Slice: save, preview, and history
+
+### Outcome
+
+The chosen file is shown before it is processed. Every processed document is saved in Azure SQL with its original file on the local disk. A history lists the saved documents, opens them without new AI calls, and deletes them after a confirmation.
+
+### Why
+
+- **One table.** A result is always saved and opened as a whole, so the complete response is stored as JSON. The few values the list needs are also normal columns.
+- **The database is checked first.** It sleeps when idle and takes up to a minute to wake. Checking it before the AI calls means an unreachable database never wastes paid work.
+- **No connection pool.** We measured that the driver's pooled connections stay open when idle. The database would never sleep and would use up its free allowance. Opening a new connection each time was just as fast here, under a second.
+- **Nothing half-saved.** If processing or saving fails, the stored file is removed.
+- **File names from users are never used as paths.** Files on disk are named after the document ID.
+- **No database password.** The backend uses your `az login`.
+- **`mssql-python` with plain SQL** replaces SQLAlchemy. With five short queries, an object mapper would add more than it saves.
+
+### Important locations
+
+- `backend/app/invoices/schema.sql`: the table and its rules
+- `backend/app/services/azure_sql.py`: connections, sign-in, and waiting for the database to wake
+- `backend/app/invoices/repository.py`: all SQL
+- `backend/app/invoices/service.py`: the workflow, including clean-up after a failure
+- `backend/app/invoices/routes.py`: process, list, open, download, and delete
+- `frontend/src/components/DocumentPreview.tsx`: the file preview
+- `frontend/src/components/HistoryList.tsx`: the history
+
+### Commands
+
+Allow your computer through the firewall first, as described in [the infrastructure guide](../infrastructure/README.md). Add `AZURE_SQL_SERVER` and `AZURE_SQL_DATABASE` to `backend/.env`, then:
+
+```bash
+az login
+cd backend
+uv sync --locked
+uv run --locked --no-sync python -m scripts.create_tables
+uv run --locked --no-sync ruff check app scripts
+```
+
+The delete dialog was added once with `pnpm dlx shadcn@latest add alert-dialog`.
+
+### What you should observe
+
+- Choosing a PDF or an image shows it beside the **Process document** button, before anything is sent.
+- After processing, the document is in the history, also after reloading the page.
+- Opening it from the history is quick and makes no AI calls.
+- Deleting it removes the row and the file in `backend/data/documents/`.
+- Running `create_tables` again changes nothing.
+
+### Checkpoint
+
+- [ ] An invoice and a receipt can be previewed, processed, and found again in the history.
+- [ ] Deleting asks for confirmation and removes the file.
+- [ ] With the database unreachable, processing stops before any AI call.
+
+## Slice: live progress, review, and approval
+
+### Outcome
+
+While a document is processed, the screen shows each real step. Afterwards a person corrects the values, confirms the ledger account, and approves or rejects. Every rule from the client brief is checked, and an error blocks approval.
+
+### Why
+
+- **The progress is real, not a timer.** The backend sends one line of JSON when each step starts. The names come from the pipeline, so adding a step changes the screen without touching the frontend.
+- **Errors block, warnings inform.** A missing purchase order or an unclear scan needs attention, but the client still wants to be able to approve it.
+- **What the AI read never changes.** Corrections are stored separately, so the screen can show the original value next to the corrected one.
+- **Checks are calculated each time.** Whether an invoice is a duplicate depends on the other documents, so an old answer can be wrong. The server checks again before it approves.
+- **Rejected invoices don't count as duplicates.** A supplier can send a corrected invoice with the same number.
+- **Two open tabs can't overwrite each other's decision.** A decision is only saved if the document still has the status it depends on.
+- **Confidence is measured for the whole document.** We first used the confidence of each value. Document Intelligence read the supplier names correctly on clean samples, but scored them as low as 0.33, so nearly every invoice got a warning.
+
+### Important locations
+
+- `backend/app/invoices/validation.py`: every rule, as pure functions
+- `backend/app/invoices/review.py`: applies corrections and lists what changed
+- `backend/app/invoices/service.py`: progress events and decisions
+- `backend/app/invoices/schema.sql`: the new columns, added only if missing
+- `backend/app/pipelines/pipeline.py`: `stream()` and the step labels
+- `frontend/src/components/ProcessingSteps.tsx`: the live steps
+- `frontend/src/components/DocumentReview.tsx`: the review screen, made of `CheckList`, `ReviewForm`, and `ReviewDecision`
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync python -m scripts.create_tables
+uv run --locked --no-sync ruff check app scripts
+cd ../frontend
+pnpm lint
+pnpm build
+```
+
+`create_tables` adds the new columns and keeps the documents you already saved. The form fields were added once with `pnpm dlx shadcn@latest add input label native-select textarea`.
+
+### What you should observe
+
+- Steps are ticked off one at a time. Extracting takes the longest. A quote skips the steps it doesn't need.
+- Sample 08 can't be approved until its total is corrected to 121.00. The original 125.00 stays visible.
+- Sample 10 is reported as a duplicate of sample 03, until 03 is rejected.
+- Sample 05 also warns about its purchase order. It is printed on the invoice, but Document Intelligence misses it.
+- Rejecting needs a reason. A decided document is read-only until it is reopened.
+
+### Checkpoint
+
+- [ ] The samples report the issues listed in `samples/manifest.json`, apart from the extra warning on sample 05.
+- [ ] A document with an error can't be approved.
+- [ ] A corrected document can be approved and reopened.
+- [ ] Closing the page while a document is processed leaves no file behind.
+
+## Slice: second AI reading
+
+### Outcome
+
+Azure OpenAI now reads the values as well as the document type. Values that Document Intelligence missed are filled in, and the screen says so. Where the two readings differ, the reviewer gets a warning and can take the other value with one click.
+
+### Why
+
+- **Document Intelligence stays primary.** The second reading fills gaps, but never replaces a value.
+- **One AI call, not two.** Azure OpenAI already received the whole file to detect its type, so it returns the values in the same answer. It runs first and never sees the other result, so the readings are independent.
+- **Fixed code decides, not a model.** The merge is a pure function, and filled values go through the same checks as all others.
+- **Missing must stay missing.** The instructions forbid guessing. An invented VAT ID could hide a real problem on an invoice.
+- **Formatting is not a conflict.** Capitals, spaces, and punctuation are ignored, so `NL 1234.B01` equals `NL1234B01`.
+- **A conflict warns, but doesn't block.** The second reading can be the wrong one, so a person decides.
+
+### Important locations
+
+- `backend/app/pipelines/document_reading.py`: the instructions and the answer's shape
+- `backend/app/invoices/merge.py`: filling values and finding conflicts
+- `backend/app/pipelines/steps/read.py` and `merge.py`: the two pipeline steps
+- `frontend/src/components/ReviewForm.tsx`: the notes under each field
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync ruff check app scripts
+cd ../frontend
+pnpm lint
+pnpm build
+```
+
+The table doesn't change. Documents you saved earlier still open, without a second reading.
+
+### What you should observe
+
+- Sample 05 now has its purchase order, marked as read by the second AI. Its VAT ID is still missing, because it isn't printed.
+- Sample 09 still warns about its purchase order for the same reason.
+- In our run, the second reading matched 154 of the 156 values in `samples/manifest.json`. One miss was only a difference in capitals. The other was the malformed VAT ID on sample 06, which it left empty.
+- None of the samples has a conflict.
+
+### Checkpoint
+
+- [ ] All 13 samples report exactly the issues listed in `samples/manifest.json`.
+- [ ] A filled value shows where it came from.
+- [ ] A value that isn't printed stays empty.
+
+## Slice: correction email
+
+### Outcome
+
+When an invoice has a problem that only the supplier can fix, the reviewer can ask for an email draft. It starts in the invoice's own language and can be switched to English, Dutch, German, or French. The reviewer edits it, copies it, and sends it from their own email program. The app never sends anything.
+
+### Why
+
+- **Fixed code decides what to ask, the AI only writes it.** A duplicate or an unclear scan is not the supplier's problem, so it is never mentioned.
+- **Only on request.** Most invoices need no email, so a draft is only paid for when someone asks for it.
+- **The AI gets only what it needs.** It receives the invoice values and the problems, not the file, the ledger account, or the rejection reason. That reason is an internal note.
+- **Nothing invented.** The instructions forbid deadlines, payment promises, and bank details. The reviewer still reads the draft before sending it.
+- **Invoices only.** A receipt is already paid, and there is often nobody to write to.
+- **The language is detected with the first reading,** so it needs no extra AI call.
+
+### Important locations
+
+- `backend/app/correction_email/eligibility.py`: which problems a supplier can fix
+- `backend/app/correction_email/draft.py`: the instructions and the draft
+- `backend/app/invoices/routes.py`: `POST /api/documents/{id}/correction-email`
+- `frontend/src/components/CorrectionEmailDialog.tsx`: the dialog
+
+### Commands
+
+```bash
+cd backend
+uv run --locked --no-sync ruff check app scripts
+cd ../frontend
+pnpm lint
+pnpm build
+```
+
+Each draft costs about 1 cent, as calculated in [pricing](pricing.md).
+
+### What you should observe
+
+- Samples 05 to 09 offer **Draft correction email**. The other samples don't, because the supplier has nothing to fix.
+- Sample 08 starts in English and gives the subtotal, VAT, and total, without saying which one is wrong.
+- Correcting the problem yourself and saving removes the button.
+- The button is also there after rejecting, but not after approving.
+
+### Checkpoint
+
+- [ ] The draft names every problem and the right invoice number.
+- [ ] Changing the language writes a new draft.
+- [ ] **Copy** puts the subject and the message on the clipboard.
+
 Continue with the [online tutorial](https://learn.datalumina.com/docs/invoice-review).
