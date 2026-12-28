@@ -1,0 +1,113 @@
+# Builds the app image, waits for approval, then releases it. Runs on the main branch only.
+name: App deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - backend/app/**
+      - backend/pyproject.toml
+      - backend/uv.lock
+      - frontend/**
+      - '!frontend/**.md'
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/app-deploy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-deploy
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: rg-invoice-review-sandbox
+  CONTAINER_APP: ca-invoice-review-sandbox
+  # Named after the commit, so every release can be traced and released again.
+  IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+
+jobs:
+  build:
+    name: Build the app image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write # Lets the job publish the image.
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The label links the image to this repository.
+      - name: Build the image
+        run: >
+          docker build
+          --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
+          --tag "$IMAGE" .
+
+      - name: Sign in to the GitHub registry
+        run: echo "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+
+      - name: Publish the image
+        run: docker push "$IMAGE"
+
+  deploy:
+    name: Release to Azure
+    needs: build
+    # Waits here until a reviewer of this environment approves.
+    environment: sandbox
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write # Lets the job sign in to Azure without a stored password.
+    steps:
+      # Azure downloads the image without a password, so it must be public.
+      - name: Check that Azure can download the image
+        run: docker manifest inspect "$IMAGE" > /dev/null
+
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Only changes something in the first release: the sample page uses another port.
+      - name: Set the port of the app
+        run: >
+          az containerapp ingress update
+          --resource-group "$RESOURCE_GROUP"
+          --name "$CONTAINER_APP"
+          --target-port 8000
+          --output none
+
+      - name: Release the image
+        run: >
+          az containerapp update
+          --resource-group "$RESOURCE_GROUP"
+          --name "$CONTAINER_APP"
+          --image "$IMAGE"
+          --output none
+
+      # Azure keeps the previous version online until the new one is ready.
+      - name: Wait until the new version is ready
+        run: |
+          for attempt in {1..30}; do
+            versions=$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$CONTAINER_APP" --query "[properties.latestRevisionName, properties.latestReadyRevisionName]" --output tsv)
+            mapfile -t names <<< "$versions"
+            if [ "${names[0]}" = "${names[1]}" ]; then
+              echo "${names[0]} is ready."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "${names[0]} did not start. Look at its logs in log-core-sandbox."
+          exit 1

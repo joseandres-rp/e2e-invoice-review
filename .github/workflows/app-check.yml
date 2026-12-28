@@ -1,0 +1,118 @@
+# Checks the app in a pull request. It has no access to Azure and publishes nothing.
+name: App check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  local-files:
+    name: Check that local files stay out
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for files that must stay on a computer
+        run: |
+          files=$(git ls-files -- ':(icase)playground' ':(icase)docs/build-along.md' ':(icase)docs/improvements.md' ':(icase,glob)**/.env')
+          if [ -n "$files" ]; then
+            echo "Remove these files from the repository:"
+            echo "$files"
+            exit 1
+          fi
+
+  backend:
+    name: Check the backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        run: pipx install uv==0.14.0
+
+      - name: Install the backend packages
+        run: uv sync --locked
+
+      - name: Lint the backend
+        run: uv run --locked --no-sync ruff check .
+
+      - name: Check the backend formatting
+        run: uv run --locked --no-sync ruff format --check .
+
+  frontend:
+    name: Check the frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+
+      - name: Install pnpm
+        run: npm install --global pnpm@12.31.0
+        working-directory: .
+
+      - name: Install the frontend packages
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint the frontend
+        run: pnpm run lint
+
+      - name: Check the types and build the screens
+        run: pnpm run build
+
+  image:
+    name: Check the container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build --tag invoice-review .
+
+      # The addresses are made up: the app starts without calling Azure.
+      - name: Start the image
+        run: >
+          docker run --detach --name app --publish 8000:8000
+          --env AZURE_SQL_SERVER=example.invalid
+          --env AZURE_SQL_DATABASE=example
+          --env AZURE_STORAGE_ENDPOINT=https://example.invalid
+          --env AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT=https://example.invalid
+          --env AZURE_OPENAI_ENDPOINT=https://example.invalid/openai/v1
+          --env AZURE_OPENAI_DEPLOYMENT=example
+          invoice-review
+
+      - name: Check that the API and the screens answer
+        run: |
+          curl --silent --show-error --fail --retry 15 --retry-delay 1 --retry-all-errors http://localhost:8000/health
+          curl --silent --show-error --fail http://localhost:8000/ | grep 'id="root"'
+
+      - name: Show the log of the app
+        if: failure()
+        run: docker logs app

@@ -15,7 +15,8 @@ Tutorial: <https://learn.datalumina.com/docs/invoice-review>
 - A FastAPI backend that reads each document with two AI services, merges and checks the values, suggests a ledger account, and saves the result
 - A React frontend to preview a document, follow its processing live, correct it, and approve or reject it, with a history of earlier ones
 - An email draft that asks the supplier to correct an invoice, in English, Dutch, German, or French. The app never sends it
-- Bicep files and GitHub Actions pipelines for an Azure SQL database, described in [infrastructure](infrastructure/README.md)
+- Bicep files for everything it needs in Azure, without keys or passwords, described in [infrastructure](infrastructure/README.md)
+- GitHub Actions pipelines that check every pull request, and release to Azure after a person approves
 
 ## Prerequisites
 
@@ -75,6 +76,15 @@ Open `http://localhost:5173`. Every processed document costs Azure calls. Result
 ## Container image
 
 The [Dockerfile](Dockerfile) puts the screens and the API in one image that listens on port 8000. Don't host it without a login in front of it: the app has none of its own.
+
+## Release
+
+- **App check** runs on every pull request. It lints both parts, builds the image, and starts it.
+- **App deploy** runs when the app changes on `main`, or by hand. It publishes the image, named after the commit, and waits. After you approve it under **Actions**, it releases the image to Azure. The previous version stays online until the new one is ready.
+
+The first time, make the image public, so Azure can download it without a password: open the package on GitHub, then **Package settings → Change visibility**. The image contains only code from this repository.
+
+To go back to an earlier version within 30 days, open its run of **App deploy** and choose **Re-run all jobs**. Then approve it. After that, revert the change on `main`.
 
 ## Verify the installation
 

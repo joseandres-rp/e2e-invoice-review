@@ -12,7 +12,7 @@ Read `docs/client-brief.md` and `docs/architecture.md` before changing the proje
 - Hosting: Azure Container Apps, one container for the screens and the API.
 - VAT checks: local EU structure/checksum validation with `python-stdnum`; no live VIES claim.
 - Frontend: Vite, React, TypeScript strict, Tailwind CSS, pnpm.
-- Infrastructure: Bicep and GitHub Actions pipelines. Read `infrastructure/AGENTS.md` before changing it.
+- Infrastructure: Bicep and GitHub Actions pipelines. Read `infrastructure/AGENTS.md` before changing it. Its pipeline rules also apply to `app-check.yml` and `app-deploy.yml`.
 - Verification: Ruff for backend; TypeScript, ESLint, production build, explicit live evaluators, and a manual browser walkthrough for the complete flow.
 
 ## Boundaries

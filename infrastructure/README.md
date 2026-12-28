@@ -256,6 +256,7 @@ To remove someone, delete them from that list. An open session can last up to 8 
 ## What the pipelines do
 
 - **Infrastructure check** runs on pull requests. It lints and builds the Bicep files and has no access to Azure.
+- **App check** and **App deploy** handle the app itself. See the [main README](../README.md#release).
 - **Infrastructure deploy** runs when these files change on `main`, or by hand. It ignores `core/` and the permissions in `access.bicep`. It keeps the app image that is running. The **Preview the Azure changes** job shows what would change. The **Deploy to Azure** job then waits until you approve it.
 
 In Azure, open **Deployments** in the resource group. `infra-invoice-review-sandbox-12` is workflow run 12, and `infra-invoice-review-sandbox-12-sql` is its SQL module.
