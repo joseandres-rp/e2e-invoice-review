@@ -5,7 +5,7 @@ Read [../AGENTS.md](../AGENTS.md) first. The root file contains the project-wide
 ## Scope
 
 - All new Azure resources are defined in this folder with Bicep. Do not create or change them by hand. Document exceptions, such as a developer's firewall rule, in `README.md`.
-- Deploy only to the existing resource group `rg-invoice-review-sandbox`. Do not create other resource groups. The one exception is the core group in the Personal Core subscription, which holds the shared Container Apps environment `cae-core-sandbox`.
+- Deploy only to the existing resource group `rg-invoice-review-sandbox`. Do not create other resource groups. The one exception is `rg-core-sandbox`, which holds the shared Container Apps environment `cae-core-sandbox` and its logs in `log-core-sandbox`. Azure requires an app and its environment to be in the same subscription, so both groups are in Personal Sandbox.
 - Other projects depend on the core resources. A person deploys them by hand; this project's pipeline never changes them.
 - `rg-invoice-review-sandbox` also holds resources that are not managed here, such as the Key Vault and the AI services. Never deploy in complete mode, which deletes everything missing from the template, and never delete the group.
 
@@ -16,6 +16,7 @@ infrastructure/
 ├── main.bicep               # Entry point: composes the modules
 ├── main.parameters.json     # Values for main.bicep, including resource names
 ├── modules/                 # One file per Azure service
+├── core/                    # Shared environment, with its own main.bicep. Deployed by hand
 ├── bicepconfig.json         # Linter rules
 └── README.md                # Setup, deployment, and clean-up steps
 ```
@@ -30,7 +31,7 @@ The pipelines are `infrastructure-check.yml` and `infrastructure-deploy.yml` in 
 - Keep resource names in the parameters file. Do not generate them with `uniqueString()`.
 - Give every deployment a descriptive name, so its history in Azure is easy to read. Never leave the default, such as `main`:
   - Pipeline: `infra-invoice-review-sandbox-<run number>`, set with `--name`.
-  - By hand: `infra-invoice-review-sandbox-manual`.
+  - By hand: `infra-invoice-review-sandbox-manual`, or `core-sandbox-manual` for the core resources.
   - Module: `<deployment name>-<module>`, set with `name: '${deployment().name}-sql'`.
 
 ## Bicep style
@@ -69,6 +70,7 @@ Lint must pass without warnings:
 
 ```bash
 az bicep lint --file infrastructure/main.bicep
+az bicep lint --file infrastructure/core/main.bicep
 ```
 
 Read the `what-if` output before every deployment. It must not change or delete anything unexpected. The command is in `README.md`.

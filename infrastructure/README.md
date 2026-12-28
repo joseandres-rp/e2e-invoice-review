@@ -1,13 +1,13 @@
 # Invoice Review infrastructure
 
-Bicep files for the Azure SQL database that will store the reviews.
+Bicep files for the project's Azure resources, and for the Container Apps environment it shares with other projects.
 
 | Resource | Name | Notes |
 | --- | --- | --- |
 | SQL server | `sql-invoice-review-sandbox` | Microsoft Entra sign-in only, no SQL password |
 | Database | `sqldb-invoice-review-sandbox` | Free offer, pauses when the monthly allowance runs out |
 
-Both go into the existing resource group `rg-invoice-review-sandbox`. The group also holds resources that are not managed here, so never delete it.
+The SQL resources go into the existing resource group `rg-invoice-review-sandbox`. The group also holds resources that are not managed here, so never delete it.
 
 The commands below are for PowerShell, from the repository root. They need the Azure CLI and an account that owns the resource group.
 
@@ -137,10 +137,42 @@ Add these as repository secrets, under **Settings → Secrets and variables → 
 
 The repository is public, so its workflow logs are public too. GitHub hides the values of secrets in logs, but not of variables, so all five must stay secrets.
 
+## 4. Shared Container Apps environment
+
+`core/` defines `cae-core-sandbox`, where the apps of several projects run, and `log-core-sandbox`, which keeps their logs for 30 days. They live in their own group, `rg-core-sandbox`, in the same subscription as the apps, because Azure refuses an app whose environment is in another one. Deploy them by hand: the pipeline never does.
+
+Register the service, once:
+
+```powershell
+az provider register --namespace Microsoft.App --wait
+```
+
+Create the group:
+
+```powershell
+az group create --name rg-core-sandbox --location uksouth
+```
+
+The GitHub identity may add apps to the environment, but not change it. Look up its ID, then preview:
+
+```powershell
+$deployer = az ad sp list --display-name sp-invoice-review-sandbox --query "[0].id" -o tsv
+```
+
+```powershell
+az deployment group what-if --name core-sandbox-manual --resource-group rg-core-sandbox --template-file infrastructure/core/main.bicep --parameters '@infrastructure/core/main.parameters.json' --parameters appDeployerObjectIds="['$deployer']"
+```
+
+The first preview shows four resources to create: the environment, its log setting, the log workspace, and one role assignment. Then deploy, in the same terminal:
+
+```powershell
+az deployment group create --name core-sandbox-manual --resource-group rg-core-sandbox --template-file infrastructure/core/main.bicep --parameters '@infrastructure/core/main.parameters.json' --parameters appDeployerObjectIds="['$deployer']" --query properties.outputs
+```
+
 ## What the pipelines do
 
 - **Infrastructure check** runs on pull requests. It lints and builds the Bicep files and has no access to Azure.
-- **Infrastructure deploy** runs when these files change on `main`, or by hand. The **Preview the Azure changes** job shows what would change. The **Deploy to Azure** job then waits until you approve it.
+- **Infrastructure deploy** runs when these files change on `main`, or by hand. It ignores `core/`. The **Preview the Azure changes** job shows what would change. The **Deploy to Azure** job then waits until you approve it.
 
 In Azure, open **Deployments** in the resource group. `infra-invoice-review-sandbox-12` is workflow run 12, and `infra-invoice-review-sandbox-12-sql` is its SQL module.
 
@@ -148,7 +180,7 @@ In Azure, open **Deployments** in the resource group. `infra-invoice-review-sand
 
 ## Clean up
 
-This deletes the server, the database, and all stored reviews. It cannot be undone, and it leaves the rest of the group alone:
+This deletes the server, the database, and all stored reviews. It cannot be undone, and it leaves the rest of the group alone. Never delete `rg-core-sandbox`, because other projects use it:
 
 ```powershell
 az sql server delete --resource-group rg-invoice-review-sandbox --name sql-invoice-review-sandbox
