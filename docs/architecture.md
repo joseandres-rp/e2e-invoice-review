@@ -5,7 +5,10 @@ This page describes the application built from the [client brief](client-brief.m
 ## Boundaries
 
 - Provider adapters normalize Azure responses before data reaches the domain.
-- Two AI services read each document independently. Document Intelligence is primary, and Azure OpenAI only fills values it missed. Disagreements are shown to the reviewer.
+- Two AI services read each document independently. Document Intelligence is primary, and an AI agent only fills values it missed. Disagreements are shown to the reviewer.
+- Three Foundry prompt agents read the document, suggest a ledger account, and draft the correction email. Their instructions and output formats are defined in this repository, not in the portal.
+- Every published agent version carries a fingerprint of its definition. The app calls the version that matches its own code, so publishing a change never affects an app that is already running, and going back to an older release brings its agents back.
+- Foundry doesn't keep the conversations. Its traces do hold the values and answers, but not the file. That is fine for fictional samples; real invoices would need a decision about how long to keep them.
 - Deterministic invoice and receipt rules remain separate from model extraction.
 - Routes own HTTP concerns, a service owns orchestration, and a repository owns Azure SQL access.
 - Results are stored in Azure SQL as one row per document. The original files are in a private Azure Blob Storage container, named after the document ID. Browsers only get them through the API.
@@ -27,6 +30,7 @@ flowchart LR
     ui --> api[FastAPI]
     api --> providers[Azure provider adapters]
     providers --> readings[Two independent readings]
+    agents[Foundry agents] --- providers
     readings --> merged[Merged document data]
     merged --> rules[Deterministic finance rules]
     api --> blob[(Blob Storage)]

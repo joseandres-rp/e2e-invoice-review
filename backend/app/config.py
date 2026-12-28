@@ -16,7 +16,9 @@ MIN_CONFIDENCE = 0.80
 FRONTEND_DIST = BACKEND_DIR.parent / "frontend" / "dist"
 
 
-class Settings(BaseSettings):
+class AgentSettings(BaseSettings):
+    """What is needed to publish and call the Foundry agents."""
+
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",
@@ -25,10 +27,13 @@ class Settings(BaseSettings):
         hide_input_in_errors=True,
     )
 
-    azure_document_intelligence_endpoint: str
-
-    azure_openai_endpoint: str
+    foundry_project_endpoint: str
+    # The model the agents run on.
     azure_openai_deployment: str
+
+
+class Settings(AgentSettings):
+    azure_document_intelligence_endpoint: str
 
     azure_sql_server: str
     azure_sql_database: str

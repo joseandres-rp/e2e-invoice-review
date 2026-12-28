@@ -1,11 +1,10 @@
 """Suggest the general ledger account for a normalized invoice or receipt."""
 
 from pydantic import BaseModel, computed_field
-from pydantic_ai import Agent, NativeOutput
 
 from app.accounting.catalog import LEDGER_CATALOG, LedgerAccount
 from app.schemas.financial_document.model import FinancialDocument
-from app.services.azure_openai import OpenAIService
+from app.services.azure_foundry import AgentDefinition, FoundryAgentService
 
 ACCOUNTS = "\n".join(
     f"- {account.value} {details.name}: {details.description}"
@@ -43,11 +42,11 @@ class LedgerClassification(BaseModel):
         return LEDGER_CATALOG[self.account].name
 
 
-agent = Agent(output_type=NativeOutput(LedgerClassification), instructions=INSTRUCTIONS)
+agent = AgentDefinition("ledger-classifier", INSTRUCTIONS, LedgerClassification)
 
 
 async def classify_ledger(
-    document: FinancialDocument, service: OpenAIService
+    document: FinancialDocument, service: FoundryAgentService
 ) -> LedgerClassification:
     purchase = document.model_dump_json(include=RELEVANT_FIELDS, exclude_none=True)
     return await service.run(agent, purchase)

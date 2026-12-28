@@ -104,7 +104,7 @@ jobs:
           --env AZURE_SQL_DATABASE=example
           --env AZURE_STORAGE_ENDPOINT=https://example.invalid
           --env AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT=https://example.invalid
-          --env AZURE_OPENAI_ENDPOINT=https://example.invalid/openai/v1
+          --env FOUNDRY_PROJECT_ENDPOINT=https://example.invalid/api/projects/example
           --env AZURE_OPENAI_DEPLOYMENT=example
           invoice-review
 

@@ -6,8 +6,7 @@ Read `docs/client-brief.md` and `docs/architecture.md` before changing the proje
 
 - Backend: Python 3.12+, uv, FastAPI, Pydantic v2, `mssql-python`, Azure SQL Database.
 - Extraction: Azure AI Document Intelligence `prebuilt-invoice` and `prebuilt-receipt`.
-- Independent review and categorization: Azure OpenAI Responses API with strict structured output.
-- Agents: Pydantic AI reads the document in the API. The ledger suggestion and the correction email move to Foundry prompt agents, defined in this repository.
+- Agents: three Foundry prompt agents with strict structured output: `document-reader`, `ledger-classifier`, and `correction-email`.
 - Files: original documents are stored in Azure Blob Storage.
 - Hosting: Azure Container Apps, one container for the screens and the API.
 - VAT checks: local EU structure/checksum validation with `python-stdnum`; no live VIES claim.
@@ -18,7 +17,8 @@ Read `docs/client-brief.md` and `docs/architecture.md` before changing the proje
 ## Boundaries
 
 - Azure SDK types stop in the adapters under `backend/app/services/`. They all share the sign-in in `azure_credential.py`.
-- OpenAI SDK types stop in the adapters under `backend/app/services/`, including document review, GL suggestion, and correction-email drafting.
+- OpenAI SDK types stop in `backend/app/services/azure_foundry.py`. It publishes and calls the agents.
+- Agents are defined only in this repository. Never create or change one in the Foundry portal. After changing instructions, an output format, or the model, run `scripts/publish_agents.py`; the app only calls the version that matches its code.
 - The document reviewer receives the original PDF/PNG/JPEG and returns classification plus provider-independent structured fields. Document Intelligence remains primary; deterministic merging only fills its missing fields and exposes provenance.
 - The GL categorizer receives normalized invoice fields only.
 - The GL catalog and selection validation live in `backend/app/accounting/`; model output never becomes business policy.

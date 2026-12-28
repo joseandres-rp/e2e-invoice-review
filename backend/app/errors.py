@@ -31,6 +31,12 @@ class DocumentBlockedError(AppError):
     message = "The document was blocked by a safety filter. Review it by hand."
 
 
+class DocumentRefusedError(AppError):
+    status_code = 422
+    code = "document_refused"
+    message = "The AI model refused this document. Try again, or review it by hand."
+
+
 class DocumentUnreadableError(AppError):
     status_code = 422
     code = "document_unreadable"
@@ -41,6 +47,12 @@ class ProviderError(AppError):
     status_code = 502
     code = "provider_error"
     message = "The document service is unavailable. Try again later."
+
+
+class AgentNotPublishedError(AppError):
+    status_code = 503
+    code = "agent_not_published"
+    message = "The AI agent for this version of the app isn't published yet."
 
 
 class DocumentNotFoundError(AppError):

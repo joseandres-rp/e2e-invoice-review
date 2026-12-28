@@ -48,7 +48,8 @@ Your Azure account needs these roles. Owner alone is not enough to read data:
 
 | Role | On |
 | --- | --- |
-| Cognitive Services User | The resources that run Azure OpenAI and Document Intelligence. Each needs an address of its own, because a regional one refuses this sign-in |
+| Cognitive Services User | The resource that runs Document Intelligence. It needs an address of its own, because a regional one refuses this sign-in |
+| Foundry User | The Foundry project with the agents |
 | Storage Blob Data Contributor | The storage account, which needs a private container named `documents` |
 
 Deploy the database and allow your computer through its firewall with [the infrastructure guide](infrastructure/README.md), then create its table once:
@@ -56,6 +57,12 @@ Deploy the database and allow your computer through its firewall with [the infra
 ```bash
 cd backend
 uv run --locked --no-sync python -m scripts.create_tables
+```
+
+Publish the agents to your Foundry project. Repeat this after changing their instructions, output format, or model:
+
+```bash
+uv run --locked --no-sync python -m scripts.publish_agents
 ```
 
 ## Run
@@ -80,7 +87,7 @@ The [Dockerfile](Dockerfile) puts the screens and the API in one image that list
 ## Release
 
 - **App check** runs on every pull request. It lints both parts, builds the image, and starts it.
-- **App deploy** runs when the app changes on `main`, or by hand. It publishes the image, named after the commit, and waits. After you approve it under **Actions**, it releases the image to Azure. The previous version stays online until the new one is ready.
+- **App deploy** runs when the app changes on `main`, or by hand. It publishes the image, named after the commit, and waits. After you approve it under **Actions**, it publishes the agents that changed and releases the image to Azure. The previous version stays online until the new one is ready.
 
 The first time, make the image public, so Azure can download it without a password: open the package on GitHub, then **Package settings → Change visibility**. The image contains only code from this repository.
 
