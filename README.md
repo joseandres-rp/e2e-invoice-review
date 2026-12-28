@@ -17,8 +17,6 @@ Tutorial: <https://learn.datalumina.com/docs/invoice-review>
 - An email draft that asks the supplier to correct an invoice, in English, Dutch, German, or French. The app never sends it
 - Bicep files and GitHub Actions pipelines for an Azure SQL database, described in [infrastructure](infrastructure/README.md)
 
-[The build-along guide](docs/build-along.md) describes every step so far.
-
 ## Prerequisites
 
 - Python 3.12 or newer
@@ -35,6 +33,12 @@ uv sync --locked
 
 cd ../frontend
 pnpm install --frozen-lockfile
+```
+
+Turn on the commit check, which keeps local notes and experiments out of the repository:
+
+```bash
+git config core.hooksPath .githooks
 ```
 
 Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, then add your own Azure values to the backend file. The backend file contains only Azure provider configuration; the frontend file contains `VITE_API_BASE_URL`.

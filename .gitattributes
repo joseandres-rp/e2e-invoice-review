@@ -1,2 +1,4 @@
 *.pdf binary
 *.png binary
+# Shell scripts fail with Windows line endings.
+.githooks/* text eol=lf

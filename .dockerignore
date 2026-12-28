@@ -1,0 +1,12 @@
+# Nothing enters the public image unless it is listed here.
+*
+!backend/app
+!backend/pyproject.toml
+!backend/uv.lock
+!frontend
+
+# Never include these, even inside the folders above.
+**/.env*
+**/__pycache__
+**/node_modules
+**/dist

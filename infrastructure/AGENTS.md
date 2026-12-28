@@ -5,8 +5,9 @@ Read [../AGENTS.md](../AGENTS.md) first. The root file contains the project-wide
 ## Scope
 
 - All new Azure resources are defined in this folder with Bicep. Do not create or change them by hand. Document exceptions, such as a developer's firewall rule, in `README.md`.
-- Deploy only to the existing resource group `rg-invoice-review-sandbox`. Do not create other resource groups.
-- The group also holds resources that are not managed here, such as the Key Vault and the AI services. Never deploy in complete mode, which deletes everything missing from the template, and never delete the group.
+- Deploy only to the existing resource group `rg-invoice-review-sandbox`. Do not create other resource groups. The one exception is the core group in the Personal Core subscription, which holds the shared Container Apps environment `cae-core-sandbox`.
+- Other projects depend on the core resources. A person deploys them by hand; this project's pipeline never changes them.
+- `rg-invoice-review-sandbox` also holds resources that are not managed here, such as the Key Vault and the AI services. Never deploy in complete mode, which deletes everything missing from the template, and never delete the group.
 
 ## Layout
 
@@ -48,7 +49,7 @@ The pipelines are `infrastructure-check.yml` and `infrastructure-deploy.yml` in 
 ## Security and cost
 
 - Never put secrets, email addresses, account IDs, or IP addresses in templates, parameter files, or outputs. Pass them when deploying.
-- Prefer Microsoft Entra sign-in and managed identities over passwords and keys. Mark a secret that cannot be avoided with `@secure()`.
+- Every resource uses managed identity instead of keys, and gets only the rights it needs. Turn key sign-in off where the service allows it. Mark a secret that cannot be avoided with `@secure()`.
 - Keep the database on the free offer with `freeLimitExhaustionBehavior: 'AutoPause'`. `BillOverUsage` cannot be undone.
 - Anything that can cost money needs explicit approval and an update to `docs/pricing.md`.
 
