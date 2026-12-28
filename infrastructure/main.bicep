@@ -107,7 +107,6 @@ module containerApp 'modules/container-app.bicep' = if (!empty(loginClientId)) {
       { name: 'AZURE_STORAGE_ENDPOINT', value: storage.outputs.blobEndpoint }
       // Built from the name, so the pipeline needs no role on the Foundry resource.
       { name: 'AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT', value: 'https://${foundryName}.services.ai.azure.com/' }
-      { name: 'AZURE_OPENAI_ENDPOINT', value: 'https://${foundryName}.openai.azure.com/openai/v1' }
       { name: 'AZURE_OPENAI_DEPLOYMENT', value: modelDeploymentName }
       {
         name: 'FOUNDRY_PROJECT_ENDPOINT'
