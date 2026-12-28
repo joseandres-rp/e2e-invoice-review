@@ -24,6 +24,9 @@ param administratorObjectId string
 resource server 'Microsoft.Sql/servers@2025-01-01' = {
   name: serverName
   location: location
+  identity: {
+    type: 'SystemAssigned'
+  }
   properties: {
     // Microsoft Entra sign-in only, so there is no SQL password to store or leak.
     administrators: {
@@ -35,8 +38,19 @@ resource server 'Microsoft.Sql/servers@2025-01-01' = {
       tenantId: tenant().tenantId
     }
     minimalTlsVersion: '1.2'
-    // The address is public, but the firewall blocks every IP until one is allowed. See README.md.
+    // The address is public, but the firewall only allows Azure and the IPs added by hand. See README.md.
     publicNetworkAccess: 'Enabled'
+  }
+}
+
+// Lets the hosted app in, which has no fixed IP. This includes other customers' Azure services, so
+// the Microsoft Entra sign-in is what protects the data. Azure reserves 0.0.0.0 for this rule.
+resource azureServices 'Microsoft.Sql/servers/firewallRules@2025-01-01' = {
+  parent: server
+  name: 'AllowAllWindowsAzureIps'
+  properties: {
+    startIpAddress: '0.0.0.0'
+    endIpAddress: '0.0.0.0'
   }
 }
 

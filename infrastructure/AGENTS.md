@@ -15,7 +15,9 @@ Read [../AGENTS.md](../AGENTS.md) first. The root file contains the project-wide
 infrastructure/
 ├── main.bicep               # Entry point: composes the modules
 ├── main.parameters.json     # Values for main.bicep, including resource names
-├── modules/                 # One file per Azure service
+├── access.bicep             # The app's identity and all data permissions. Deployed by hand
+├── access.parameters.json   # Values for access.bicep
+├── modules/                 # One file per Azure service, plus data-access.bicep for the roles
 ├── core/                    # Shared environment, with its own main.bicep. Deployed by hand
 ├── bicepconfig.json         # Linter rules
 └── README.md                # Setup, deployment, and clean-up steps
@@ -31,7 +33,7 @@ The pipelines are `infrastructure-check.yml` and `infrastructure-deploy.yml` in 
 - Keep resource names in the parameters file. Do not generate them with `uniqueString()`.
 - Give every deployment a descriptive name, so its history in Azure is easy to read. Never leave the default, such as `main`:
   - Pipeline: `infra-invoice-review-sandbox-<run number>`, set with `--name`.
-  - By hand: `infra-invoice-review-sandbox-manual`, or `core-sandbox-manual` for the core resources.
+  - By hand: `infra-invoice-review-sandbox-manual`, `access-invoice-review-sandbox-manual` for `access.bicep`, or `core-sandbox-manual` for the core resources.
   - Module: `<deployment name>-<module>`, set with `name: '${deployment().name}-sql'`.
 
 ## Bicep style
@@ -62,7 +64,7 @@ The pipelines are `infrastructure-check.yml` and `infrastructure-deploy.yml` in 
 - Preview and deploy are separate jobs. The deploy job uses the `sandbox` environment, which must require a reviewer and allow only `main`. Never remove the environment from the job.
 - Workflow logs are public. Pass personal details and account IDs as secrets, never as variables, and do not print them.
 - Pin every action to a full commit SHA, with its version in a comment.
-- Grant workflows the fewest permissions that work, and the Azure identity the narrowest roles on this resource group only.
+- Grant workflows the fewest permissions that work, and the Azure identity the narrowest roles on this resource group only. It must never be able to assign roles: permissions belong in `access.bicep`, which a person deploys.
 
 ## Verification
 
@@ -70,6 +72,7 @@ Lint must pass without warnings:
 
 ```bash
 az bicep lint --file infrastructure/main.bicep
+az bicep lint --file infrastructure/access.bicep
 az bicep lint --file infrastructure/core/main.bicep
 ```
 
