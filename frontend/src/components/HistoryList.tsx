@@ -61,6 +61,9 @@ export function HistoryList({ onOpen }: Props) {
       <h2 id="history-title" className="text-xl font-medium">
         History
       </h2>
+      <p className="text-sm text-muted-foreground">
+        This is a demo, so the history starts empty every day.
+      </p>
 
       {error && <ErrorAlert message={error} />}
 

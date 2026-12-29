@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@/lib/env'
+import type { Sample } from '@/lib/samples'
 import type {
   CorrectionEmail,
   DocumentResult,
@@ -38,6 +39,13 @@ export async function processDocument(
     if (error instanceof ApiError) throw error
   }
   throw new ApiError('The connection was lost while processing. Try again.')
+}
+
+/** Download a sample, so it can be processed like a file the user chose. */
+export async function loadSample(sample: Sample, signal: AbortSignal): Promise<File> {
+  const response = await send(sample.url, { signal })
+  const content = await response.blob()
+  return new File([content], sample.fileName, { type: content.type })
 }
 
 export function listDocuments(): Promise<DocumentSummary[]> {

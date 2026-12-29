@@ -42,7 +42,7 @@ export function FileDropzone({ onChoose }: Props) {
       onDragLeave={() => setIsDragging(false)}
       onDrop={handleDrop}
       className={cn(
-        'flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-14 text-center transition-colors hover:bg-muted/50 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
+        'flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-transparent bg-muted/60 px-6 py-14 text-center transition-colors hover:bg-muted has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
         isDragging && 'border-primary bg-muted',
       )}
     >

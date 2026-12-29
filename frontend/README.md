@@ -18,6 +18,7 @@ The public welcome page is at `http://localhost:5173/welcome.html`. It explains 
 | `src/components/WelcomePage.tsx` | The public welcome page |
 | `src/components/` | One file per part of the screen |
 | `src/components/ui/` | shadcn/ui building blocks |
+| `src/lib/samples.ts` | The three samples on the upload screen |
 | `src/lib/api.ts` | Every call to the backend |
 | `src/lib/types.ts` | The data the backend returns |
 
