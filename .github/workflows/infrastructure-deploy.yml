@@ -7,10 +7,6 @@ on:
     paths:
       - infrastructure/**.bicep
       - infrastructure/**.json
-      # Shared resources and permissions, deployed by hand.
-      - '!infrastructure/core/**'
-      - '!infrastructure/access.*'
-      - '!infrastructure/modules/data-access.bicep'
       - .github/workflows/infrastructure-deploy.yml
   workflow_dispatch:
 

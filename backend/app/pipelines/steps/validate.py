@@ -1,4 +1,5 @@
-from app.invoices.validation import ValidationCheck, validate_document
+from app.documents.validation.models import ValidationCheck
+from app.documents.validation.policy import validate_document
 from app.pipelines.pipeline import PipelineContext, Step
 from app.pipelines.steps.extract import ExtractStep
 from app.pipelines.steps.merge import MergeStep

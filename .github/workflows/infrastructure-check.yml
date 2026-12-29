@@ -25,13 +25,7 @@ jobs:
         run: az bicep install --version v0.50.24
 
       - name: Lint the Bicep files
-        run: |
-          az bicep lint --file infrastructure/main.bicep
-          az bicep lint --file infrastructure/access.bicep
-          az bicep lint --file infrastructure/core/main.bicep
+        run: az bicep lint --file infrastructure/main.bicep
 
       - name: Build the Bicep files
-        run: |
-          az bicep build --file infrastructure/main.bicep --stdout > /dev/null
-          az bicep build --file infrastructure/access.bicep --stdout > /dev/null
-          az bicep build --file infrastructure/core/main.bicep --stdout > /dev/null
+        run: az bicep build --file infrastructure/main.bicep --stdout > /dev/null

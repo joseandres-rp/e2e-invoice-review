@@ -5,8 +5,8 @@ import json
 from pydantic import BaseModel
 
 from app.config import NORTHSTAR_VAT_ID
-from app.invoices.review import ReviewFields
-from app.invoices.validation import ValidationCheck
+from app.documents.review.fields import ReviewFields
+from app.documents.validation.models import ValidationCheck
 from app.schemas.common import Language
 from app.services.azure_foundry import AgentDefinition, FoundryAgentService
 

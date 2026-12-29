@@ -33,7 +33,7 @@ param containerAppsEnvironmentName string
 @maxLength(90)
 param containerAppsEnvironmentResourceGroupName string
 
-@description('Name of the managed identity the app signs in with. access.bicep creates it.')
+@description('Name of the managed identity the app signs in with. A person creates it by hand.')
 @minLength(3)
 @maxLength(128)
 param appIdentityName string
@@ -89,7 +89,7 @@ module storage 'modules/storage.bicep' = {
   }
 }
 
-// The app never exists without its login. It also needs the identity from access.bicep.
+// The app never exists without its login. It also needs its identity to exist already.
 module containerApp 'modules/container-app.bicep' = if (!empty(loginClientId)) {
   name: '${deployment().name}-container-app'
   params: {

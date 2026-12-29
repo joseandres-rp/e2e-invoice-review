@@ -2,7 +2,7 @@
 
 Pricing checked on 2026-07-19 for the project's Document Intelligence resource and the `gpt-5.6-terra` Global Standard deployment, and on 2026-12-28 for logs. Azure prices are estimates: the final amount can vary by agreement, purchase date, tax, and exchange rate. Microsoft publishes current service prices through the [Azure Retail Prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices).
 
-## Cost of this local setup
+## Cost of this setup
 
 | Component | Tier | Standing cost | Usage cost in this project |
 | --- | --- | ---: | ---: |
@@ -22,11 +22,13 @@ The public short-context meters used here are $2.50 per million input tokens and
 
 F0 processes up to 500 pages per month. Each request is limited to the first two pages, 4 MB, and one analyze transaction per second. Azure bills Document Intelligence by pages analyzed, not by files or requests. See Microsoft's [billing and service-limit documentation](https://learn.microsoft.com/azure/ai-services/document-intelligence/service-limits?view=doc-intel-4.0.0#billing).
 
-## Cost of one extraction evaluation
+## Cost of processing all 13 samples
 
-The evaluator sends 12 invoices to `prebuilt-invoice` and one fuel receipt to `prebuilt-receipt`: 13 requests and 14 pages.
+### Document Intelligence
 
-| Scenario | Price | Calculation | Full evaluation |
+Twelve invoices go to `prebuilt-invoice` and one fuel receipt to `prebuilt-receipt`: 13 requests and 14 pages.
+
+| Scenario | Price | Calculation | All samples |
 | --- | ---: | ---: | ---: |
 | F0 resource | 500 pages/month free | 14 pages within allowance | **€0.00** |
 | S0, USD retail | $10.00 / 1,000 prebuilt pages | 14 × $10 / 1,000 | **$0.14** |
@@ -34,9 +36,9 @@ The evaluator sends 12 invoices to `prebuilt-invoice` and one fuel receipt to `p
 
 One run uses 2.8% of the F0 allowance. In an otherwise unused month it fits 35 complete runs (490 pages), with ten pages left. Single-document checks and UI uploads consume the same allowance. F0 has no paid overage: after its quota is exhausted, use S0 or wait for the monthly reset.
 
-## Cost of the complete hybrid evaluation
+### Foundry agents
 
-The extraction evaluator does not call the agents. Running all 13 documents through the complete application makes two model calls per document:
+Each document also makes two model calls:
 
 1. Recognition and independent extraction: at most 8,000 input and 500 output tokens per document.
 2. GL suggestion: at most 2,000 input and 100 output tokens per document.
@@ -52,7 +54,7 @@ GL input:                 13 × 2,000 = 26,000 × $2.50 / 1M = $0.0650
 GL output:                13 ×   100 =  1,300 × $15.00 / 1M = $0.0195
 GL total                                                       = $0.0845
 
-complete 13-document Azure OpenAI envelope                     = $0.4420
+complete 13-document model envelope                            = $0.4420
 ```
 
 The complete set is therefore about **$0.44**, plus **$0.14** for Document Intelligence on S0, or nothing on F0 while its allowance remains. One ordinary hybrid document is about **$0.034** under the same two-call envelope. Dense or multi-page documents can cost more; short receipts can cost less. Responses are not cached, so deleting and reprocessing creates new usage.
@@ -70,21 +72,6 @@ one optional draft          = $0.0125, about 1.25 cents
 The call returns copyable text only. It does not send an email or incur an email-provider charge.
 
 ## Recheck the calculation
-
-Count the committed corpus:
-
-```bash
-jq '{documents: length, pages: ([.[].pages] | add)}' samples/manifest.json
-```
-
-Expected:
-
-```json
-{
-  "documents": 13,
-  "pages": 14
-}
-```
 
 Query the live S0 prebuilt meter for West Europe:
 

@@ -2,8 +2,8 @@
 
 from uuid import UUID
 
+from app.documents.files.upload import MEDIA_TYPES
 from app.errors import DocumentNotFoundError
-from app.invoices.upload import MEDIA_TYPES
 from app.services.azure_blob import BlobStorageService
 
 

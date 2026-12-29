@@ -1,83 +1,18 @@
-"""Northstar's rules for invoices and receipts. Pure functions: no network, no database."""
+"""The checks that `policy.py` chooses from. Pure functions: no network, no database."""
 
 from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
-from enum import StrEnum
 
 from stdnum.eu import vat
 from stdnum.exceptions import ValidationError
 
 from app.config import MIN_CONFIDENCE, NORTHSTAR_VAT_ID
-from app.schemas.common import DocumentType, Schema
+from app.documents.validation.models import CheckStatus, Severity, ValidationCheck
+from app.schemas.common import DocumentType
 from app.schemas.financial_document.model import FinancialDocument
 
 TOTAL_TOLERANCE = Decimal("0.01")
-
-
-class CheckStatus(StrEnum):
-    PASSED = "passed"
-    FAILED = "failed"
-    NOT_CHECKED = "not_checked"
-
-
-class Severity(StrEnum):
-    ERROR = "error"  # Blocks approval.
-    WARNING = "warning"
-
-
-class ValidationCheck(Schema):
-    name: str
-    status: CheckStatus
-    message: str
-    issue_code: str | None = None
-    severity: Severity = Severity.ERROR
-
-    @property
-    def blocks_approval(self) -> bool:
-        return self.status == CheckStatus.FAILED and self.severity == Severity.ERROR
-
-
-def validate_document(
-    document: FinancialDocument,
-    confidence: float | None = None,
-    duplicate_of: str | None = None,
-    conflicts: Sequence[str] | None = None,
-) -> list[ValidationCheck]:
-    if document.document_type == DocumentType.RECEIPT:
-        checks = _receipt_checks(document)
-    else:
-        checks = _invoice_checks(document, duplicate_of)
-    return [*checks, check_conflicts(conflicts), check_confidence(confidence)]
-
-
-def _invoice_checks(document: FinancialDocument, duplicate_of: str | None) -> list[ValidationCheck]:
-    customer = document.customer
-    return [
-        check_required("vendor_name", document.supplier.name),
-        check_vendor_vat_id(document.supplier.vat_id),
-        check_required("customer_name", customer and customer.name),
-        check_customer_vat_id(customer and customer.vat_id),
-        check_required("invoice_number", document.document_number),
-        check_required("invoice_date", document.issue_date),
-        check_required("currency", document.currency),
-        check_amount("total_amount", document.total),
-        check_due_date(document.issue_date, document.due_date),
-        check_totals(document),
-        check_duplicate(duplicate_of),
-        check_purchase_order(document.purchase_order),
-    ]
-
-
-def _receipt_checks(document: FinancialDocument) -> list[ValidationCheck]:
-    return [
-        check_required("merchant_name", document.supplier.name),
-        check_required("transaction_date", document.issue_date),
-        check_required("currency", document.currency),
-        check_required("vat_amount", document.total_tax),
-        check_amount("total_amount", document.total),
-        check_totals(document),
-    ]
 
 
 def check_required(name: str, value: object) -> ValidationCheck:

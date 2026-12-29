@@ -4,14 +4,14 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from app.accounting.catalog import LedgerAccount
-from app.errors import DocumentNotFoundError
-from app.invoices.models import (
+from app.documents.database.records import (
     DocumentRecord,
     DocumentSummary,
     ProcessedDocument,
     ReviewStatus,
 )
-from app.invoices.review import ReviewFields
+from app.documents.review.fields import ReviewFields
+from app.errors import DocumentNotFoundError
 from app.schemas.financial_document.model import FinancialDocument
 from app.services.azure_sql import AzureSqlService
 

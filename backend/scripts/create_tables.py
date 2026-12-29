@@ -7,7 +7,8 @@ from pathlib import Path
 
 from app.services.azure_sql import AzureSqlService
 
-SCHEMA_PATH = Path(__file__).resolve().parent.parent / "app" / "invoices" / "schema.sql"
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+SCHEMA_PATH = BACKEND_DIR / "app" / "documents" / "database" / "schema.sql"
 
 
 def main() -> None:

@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel
 
-from app.invoices.review import ReviewFields
+from app.documents.review.fields import ReviewFields
 from app.schemas.common import DocumentType, Language
 from app.services.azure_foundry import AgentDefinition, AgentFile, FoundryAgentService
 

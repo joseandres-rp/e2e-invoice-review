@@ -18,7 +18,7 @@ param environmentName string
 @maxLength(90)
 param environmentResourceGroupName string
 
-@description('Name of the managed identity the app signs in with. access.bicep creates it.')
+@description('Name of the managed identity the app signs in with. A person creates it by hand.')
 @minLength(3)
 @maxLength(128)
 param identityName string

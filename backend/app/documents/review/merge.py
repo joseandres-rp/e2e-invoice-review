@@ -7,13 +7,8 @@ import unicodedata
 
 from pydantic import BaseModel, ValidationError
 
-from app.invoices.review import (
-    ReviewFields,
-    ReviewInput,
-    apply_fields,
-    changed_fields,
-    read_fields,
-)
+from app.documents.review.corrections import apply_fields, changed_fields, read_fields
+from app.documents.review.fields import ReviewFields, ReviewInput
 from app.schemas.financial_document.model import FinancialDocument
 
 

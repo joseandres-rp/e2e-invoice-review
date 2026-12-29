@@ -1,34 +1,26 @@
-# Sample invoices
+# Sample documents
 
-The project uses a generated golden corpus of 12 fictional invoices plus one Dutch fuel receipt in English, Dutch, German, and French. `manifest.json` records the expected document type, normalized fields, and policy outcomes. No private document or random internet scrape belongs in this repository.
+Twelve fictional invoices and one fuel receipt, in English, Dutch, German, and French. Upload one in the app to see a scenario. All names and VAT IDs are made up; the VAT IDs only have a valid checksum. Never add a real document to this repository.
 
-Regenerate and verify it with:
+| File | What it shows |
+| --- | --- |
+| `01-en-happy-classic.pdf` | A correct invoice in English |
+| `02-nl-happy-compact.pdf` | A correct invoice in Dutch |
+| `03-de-happy-modern.pdf` | A correct invoice in German |
+| `04-fr-happy-classic.pdf` | A correct invoice in French |
+| `05-nl-missing-vendor-vat.pdf` | The supplier's VAT ID is missing |
+| `06-de-invalid-vendor-vat.pdf` | The supplier's VAT ID is not valid |
+| `07-fr-wrong-customer-vat.pdf` | The customer's VAT ID is not Northstar's |
+| `08-en-total-mismatch.pdf` | Subtotal and VAT don't add up to the total |
+| `09-nl-missing-po.pdf` | The purchase order is missing. This is a warning, so it can still be approved |
+| `10-de-duplicate.pdf` | A repeated invoice. Process `03-de-happy-modern.pdf` first |
+| `11-fr-scan-quality.png` | A scan of poor quality |
+| `12-en-two-page.pdf` | An invoice of two pages |
+| `13-nl-fuel-receipt.png` | A fuel receipt, which follows its own rules |
 
-```bash
-cd backend
-uv run python scripts/generate_samples.py
-cd ..
-jq '{documents: length, pages: ([.[].pages] | add)}' samples/manifest.json
-```
+[`manifest.json`](manifest.json) lists the expected type, values, and problems of each document. Compare it with what the app shows. No script in this repository reads it.
 
-Evaluate the complete golden corpus against the configured live Azure resource with:
-
-```bash
-cd backend
-uv run python scripts/evaluate_corpus.py
-```
-
-The extraction evaluator routes each manifest entry to `prebuilt-invoice` or `prebuilt-receipt`, compares normalized fields, and continues past individual provider failures. Running it consumes 13 Azure analyze transactions across 14 pages. `scripts/evaluate_hybrid.py` runs the Dutch invoice and fuel receipt through both extraction methods and reports primary fields, LLM fallbacks, conflicts, final status, and call counts.
-
-The committed set contains eleven PDFs and two PNG images. VAT values are fictional checksum examples and are never presented as verified business registrations.
-
-Microsoft's official sample invoice is downloaded locally for the first Azure provider check and ignored by Git:
-
-```bash
-curl -L \
-  https://raw.githubusercontent.com/Azure-Samples/cognitive-services-REST-api-samples/master/curl/form-recognizer/sample-invoice.pdf \
-  -o samples/sample-invoice.pdf
-```
+Processing a document makes paid Azure calls. See [pricing](../docs/pricing.md).
 
 Optional external research datasets:
 
