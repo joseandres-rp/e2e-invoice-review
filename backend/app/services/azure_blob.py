@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 
 from azure.core.exceptions import AzureError, HttpResponseError, ResourceNotFoundError
 from azure.storage.blob import BlobServiceClient, ContentSettings
@@ -42,6 +43,13 @@ class BlobStorageService:
                 if error.error_code == "BlobNotFound":
                     return None
                 raise
+
+    def list_before(self, moment: datetime) -> list[str]:
+        """Return the names of the files created before this moment."""
+        with _hide_provider_errors():
+            return [
+                blob.name for blob in self._container.list_blobs() if blob.creation_time < moment
+            ]
 
     def delete(self, name: str) -> None:
         """Delete the file. It may already be gone."""

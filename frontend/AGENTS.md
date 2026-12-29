@@ -20,6 +20,7 @@ Keep the interface in this layout:
 ```text
 frontend/
 ├── src/
+│   ├── assets/samples/      # Copies of the samples that visitors can try
 │   ├── components/          # Small application components
 │   │   └── ui/              # Reusable visual primitives
 │   ├── lib/                 # API client, environment, types, and pure helpers

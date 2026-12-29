@@ -18,6 +18,8 @@ Twelve fictional invoices and one fuel receipt, in English, Dutch, German, and F
 | `12-en-two-page.pdf` | An invoice of two pages |
 | `13-nl-fuel-receipt.png` | A fuel receipt, which follows its own rules |
 
+The upload screen offers `02`, `08`, and `13`. Their copies are in `frontend/src/assets/samples/`; update both when one changes.
+
 [`manifest.json`](manifest.json) lists the expected type, values, and problems of each document. Compare it with what the app shows. No script in this repository reads it.
 
 Processing a document makes paid Azure calls. See [pricing](../docs/pricing.md).

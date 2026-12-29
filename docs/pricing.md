@@ -1,6 +1,6 @@
 # Pricing
 
-Pricing checked on 2026-07-19 for the project's Document Intelligence resource and the `gpt-5.6-terra` Global Standard deployment, and on 2026-12-28 for logs. Azure prices are estimates: the final amount can vary by agreement, purchase date, tax, and exchange rate. Microsoft publishes current service prices through the [Azure Retail Prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices).
+Pricing checked on 2026-07-19 for the project's Document Intelligence resource and the `gpt-5.6-terra` Global Standard deployment, on 2026-12-28 for logs, and on 2026-12-29 for the free container allowance. Azure prices are estimates: the final amount can vary by agreement, purchase date, tax, and exchange rate. Microsoft publishes current service prices through the [Azure Retail Prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices).
 
 ## Cost of this setup
 
@@ -15,9 +15,10 @@ Pricing checked on 2026-07-19 for the project's Document Intelligence resource a
 | Container Apps environment | Consumption, shared with other projects | €0 | See the hosted app |
 | Azure Monitor logs | `log-core-sandbox`, kept for 30 days | €0 | The first 5 GB per month are free, then $2.88 per GB. Collection stops at 0.1 GB per day, about 3 GB per month |
 | Hosted app | Container Apps, 0.5 vCPU and 1 GB, at most one copy | €0 | It sleeps when unused. About 100 hours awake per month are free for the whole subscription, then about $0.08 per hour |
+| Nightly deletion | Container Apps job, 0.25 vCPU and 0.5 GB, about a minute per night | €0 | €0. It uses under 1% of the free container allowance of the subscription |
 | Welcome page | GitHub Pages, public repository | €0 | €0. Visits don't reach Azure until someone chooses **Sign in** |
 
-Each time the database wakes up, it stays on for at least an hour and uses at least 1,800 free vCore seconds. The monthly allowance covers about 55 separate sessions like that.
+Each time the database wakes up, it stays on for at least an hour and uses at least 1,800 free vCore seconds. The monthly allowance covers about 55 separate sessions like that. The nightly deletion wakes it once more after each day with new documents, and not on other days. With one session per day, the allowance covers about 27 days of use per month.
 
 The public short-context meters used here are $2.50 per million input tokens and $15.00 per million output tokens. The recognition/review call sends the source PDF, PNG, or JPEG to the `document-reader` agent. It classifies the document and can supplement fields left empty by Document Intelligence. The GL suggestion sends only normalized fields and the fixed account catalog. A correction-email request sends normalized fields plus supplier-fixable issues, not the source file.
 

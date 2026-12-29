@@ -17,7 +17,7 @@ const STEPS = [
     icon: ClipboardCheckIcon,
     title: 'Review and decide',
     description:
-      'Correct what was misread, confirm the ledger account, then approve or reject. It stays in the history.',
+      'Correct what was misread, confirm the ledger account, then approve or reject. It stays in the history until the end of the day.',
   },
 ]
 

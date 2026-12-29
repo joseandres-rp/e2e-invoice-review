@@ -14,6 +14,9 @@
     "containerAppName": {
       "value": "ca-invoice-review-sandbox"
     },
+    "cleanupJobName": {
+      "value": "caj-invoice-review-sandbox"
+    },
     "containerAppsEnvironmentName": {
       "value": "cae-core-sandbox"
     },

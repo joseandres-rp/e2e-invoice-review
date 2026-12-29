@@ -25,7 +25,8 @@ All product copy, source code, and documentation is English. Only the example su
 - Separate deterministic invoice and receipt policies, duplicate detection, corrections, approval, and rejection.
 - A fixed Northstar GL catalog plus a suggestion from a second agent that a reviewer can override.
 - Azure SQL Database for the results, private Azure Blob Storage for the original files, and a guided welcome → upload/preview → process → review flow.
-- Review history with explicit deletion so the same invoice can be demonstrated again.
+- Three fictional documents on the upload screen, so a visitor can try the app without one of their own.
+- Review history that starts empty every day, so every visitor can try the same samples. Within a day, a repeated invoice is a duplicate, and a document can also be deleted by hand.
 - An on-demand correction-email draft from a third agent, with Copy and Close; the app never sends it.
 - Hosting in Azure behind a Microsoft login, for invited people.
 - A public welcome page that explains the app and why it is invitation only.

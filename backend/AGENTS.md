@@ -26,6 +26,7 @@ backend/
 │   ├── api/                 # Every HTTP endpoint. Start at router.py
 │   ├── documents/           # The document workflow. Start at service.py
 │   │   ├── service.py       # Process, review, decide, and delete
+│   │   ├── cleanup.py       # Deletes the documents of earlier days, every night
 │   │   ├── response.py      # What the API returns for one document
 │   │   ├── events.py        # The live progress messages
 │   │   ├── review/          # Values a reviewer can correct, and merging both AI readings
@@ -60,7 +61,7 @@ backend/
 - Keep public functions typed and modules focused. Prefer dataclasses, enums, `pathlib`, and other standard-library capabilities over helper packages.
 - Validate files, HTTP input, provider output, and database writes at their boundaries. Do not repeatedly validate trusted internal calls.
 - Document Intelligence, Blob Storage, and `mssql-python` are synchronous. Use normal FastAPI `def` handlers for synchronous request paths instead of blocking an async event loop.
-- Do not add auth, queues, workers, caching, analytics, or accounting integrations unless the user story changes.
+- The nightly cleanup is the only background work. Do not add auth, queues, other workers, caching, analytics, or accounting integrations unless the user story changes.
 
 ## Configuration
 

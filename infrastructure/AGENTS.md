@@ -26,7 +26,7 @@ The pipelines are `infrastructure-check.yml` and `infrastructure-deploy.yml` in 
 
 ## Naming
 
-- Follow the pattern `<type>-invoice-review-sandbox`, with Microsoft's standard abbreviation as the type, such as `sql`, `sqldb`, `log`, or `appi`.
+- Follow the pattern `<type>-invoice-review-sandbox`, with Microsoft's standard abbreviation as the type, such as `sql`, `sqldb`, `caj`, `log`, or `appi`.
 - Always propose a name and wait for approval before writing it in a file, even when it follows the pattern.
 - Check that a globally unique name is available before proposing it.
 - Keep resource names in the parameters file. Do not generate them with `uniqueString()`.
