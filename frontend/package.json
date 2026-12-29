@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:welcome": "tsc -b && vite build --config vite.welcome.config.ts",
     "lint": "eslint .",
     "preview": "vite preview"
   },

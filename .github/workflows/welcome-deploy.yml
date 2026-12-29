@@ -1,0 +1,95 @@
+# Publishes the public welcome page on GitHub Pages. It has no access to Azure. Runs on the main branch only.
+name: Welcome page deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - frontend/welcome.html
+      - frontend/vite.config.ts
+      - frontend/vite.welcome.config.ts
+      - frontend/package.json
+      - frontend/pnpm-lock.yaml
+      - frontend/src/welcome.tsx
+      - frontend/src/index.css
+      - frontend/src/components/WelcomePage.tsx
+      - frontend/src/components/AppTitle.tsx
+      - frontend/src/components/HowItWorks.tsx
+      - frontend/src/components/ui/button.tsx
+      - frontend/src/lib/env.ts
+      - .github/workflows/welcome-deploy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: welcome-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the welcome page
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # Where "Sign in" leads. A variable and not a secret, because the page shows it to everyone.
+      VITE_APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the address of the app
+        run: |
+          if [[ "$VITE_APP_URL" != https://* ]]; then
+            echo "Set the repository variable APP_URL to the https address of the app."
+            exit 1
+          fi
+
+      - name: Install Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+
+      - name: Install pnpm
+        run: npm install --global pnpm@12.31.0
+        working-directory: .
+
+      - name: Install the frontend packages
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the page
+        run: pnpm run build:welcome
+
+      # GitHub Pages opens index.html first.
+      - name: Make it the first page
+        run: mv dist-welcome/welcome.html dist-welcome/index.html
+
+      - name: Upload the page
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: frontend/dist-welcome
+
+  deploy:
+    name: Publish on GitHub Pages
+    needs: build
+    # Azure doesn't trust this environment, so this job can't sign in there.
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write # Lets the job publish the page.
+      id-token: write # Lets GitHub Pages check where the page comes from.
+    steps:
+      - name: Publish the page
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

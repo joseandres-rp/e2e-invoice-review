@@ -11,6 +11,11 @@ on:
       - backend/uv.lock
       - frontend/**
       - '!frontend/**.md'
+      # Only used by the welcome page, which has its own pipeline.
+      - '!frontend/welcome.html'
+      - '!frontend/vite.welcome.config.ts'
+      - '!frontend/src/welcome.tsx'
+      - '!frontend/src/components/WelcomePage.tsx'
       - Dockerfile
       - .dockerignore
       - .github/workflows/app-deploy.yml

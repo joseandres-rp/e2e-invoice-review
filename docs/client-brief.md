@@ -28,6 +28,7 @@ All product copy, source code, and documentation is English. Only the example su
 - Review history with explicit deletion so the same invoice can be demonstrated again.
 - An on-demand correction-email draft from a third agent, with Copy and Close; the app never sends it.
 - Hosting in Azure behind a Microsoft login, for invited people.
+- A public welcome page that explains the app and why it is invitation only.
 - A 13-document fictional multilingual corpus containing 12 invoices and one imperfect Dutch fuel receipt.
 
 ## Northstar policy

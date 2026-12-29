@@ -25,15 +25,20 @@ frontend/
 │   ├── lib/                 # API client, environment, types, and pure helpers
 │   ├── App.tsx              # Application-level workflow
 │   ├── main.tsx             # React entry point
+│   ├── welcome.tsx          # Entry point of the public welcome page
 │   └── index.css            # Tailwind and global theme tokens
 ├── index.html
+├── welcome.html             # The public welcome page, on GitHub Pages
 ├── vite.config.ts
+├── vite.welcome.config.ts   # Builds only the welcome page
 ├── tsconfig.json
 ├── package.json
 └── pnpm-lock.yaml
 ```
 
 Do not create route, state, form, or component frameworks before the workflow needs them.
+
+The welcome page is public and shares its title, steps, and styles with the app. It must never call the API. When it starts using another shared file, add that file to the paths in `welcome-deploy.yml`.
 
 ## Code style
 
@@ -51,6 +56,7 @@ Do not create route, state, form, or component frameworks before the workflow ne
 
 - `src/lib/env.ts` is the only frontend environment boundary.
 - Keep `VITE_API_BASE_URL` as the backend URL for local development and validate it at application startup. In the hosted app it is empty, because the API serves the screens from its own address.
+- `VITE_APP_URL` is where **Sign in** on the welcome page leads. Only that page uses it. Its pipeline takes the value from the repository variable `APP_URL`.
 - Never read `import.meta.env` directly from components or unrelated helpers.
 - Only `VITE_`-prefixed values are exposed to browser code. Never put secrets in frontend environment files.
 
@@ -72,6 +78,7 @@ pnpm install --frozen-lockfile
 pnpm exec tsc -b --pretty false
 pnpm lint
 pnpm build
+pnpm build:welcome
 ```
 
 Complete verification includes a manual browser walkthrough of the full upload, processing, review, correction, decision, history, and deletion workflow.

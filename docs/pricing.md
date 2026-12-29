@@ -15,6 +15,7 @@ Pricing checked on 2026-07-19 for the project's Document Intelligence resource a
 | Container Apps environment | Consumption, shared with other projects | €0 | See the hosted app |
 | Azure Monitor logs | `log-core-sandbox`, kept for 30 days | €0 | The first 5 GB per month are free, then $2.88 per GB. Collection stops at 0.1 GB per day, about 3 GB per month |
 | Hosted app | Container Apps, 0.5 vCPU and 1 GB, at most one copy | €0 | It sleeps when unused. About 100 hours awake per month are free for the whole subscription, then about $0.08 per hour |
+| Welcome page | GitHub Pages, public repository | €0 | €0. Visits don't reach Azure until someone chooses **Sign in** |
 
 Each time the database wakes up, it stays on for at least an hour and uses at least 1,800 free vCore seconds. The monthly allowance covers about 55 separate sessions like that.
 

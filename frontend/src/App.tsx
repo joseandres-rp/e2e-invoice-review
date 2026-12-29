@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState } from 'react'
 
+import { AppTitle } from '@/components/AppTitle'
 import { DocumentPreview } from '@/components/DocumentPreview'
 import { DocumentReview } from '@/components/DocumentReview'
 import { ErrorAlert } from '@/components/ErrorAlert'
@@ -123,12 +124,7 @@ export default function App() {
       )}
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 basis-80 space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight">Invoice Review</h1>
-          <p className="text-muted-foreground">
-            Turn a supplier invoice or receipt into checked data, ready for a person to review.
-          </p>
-        </div>
+        <AppTitle />
         <nav aria-label="Main" className="flex gap-2">
           <Button
             variant={state.step === 'history' ? 'ghost' : 'secondary'}

@@ -83,6 +83,9 @@ jobs:
       - name: Check the types and build the screens
         run: pnpm run build
 
+      - name: Build the public welcome page
+        run: pnpm run build:welcome
+
   image:
     name: Check the container image
     runs-on: ubuntu-latest
