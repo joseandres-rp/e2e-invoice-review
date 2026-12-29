@@ -16,11 +16,11 @@ The [welcome page](https://joseandres-rp.github.io/e2e-invoice-review/) is open 
 | Folder | Contents |
 | --- | --- |
 | [backend](backend/README.md) | The FastAPI service, with a list of every endpoint |
-| [frontend](frontend/README.md) | The React screens |
+| [frontend](frontend/README.md) | The React screens, and the public welcome page |
 | [infrastructure](infrastructure/README.md) | Bicep files that the pipelines deploy to Azure, without keys or passwords |
 | [samples](samples/README.md) | 13 fictional documents to try |
 | [docs](docs/architecture.md) | [Client brief](docs/client-brief.md), [architecture](docs/architecture.md), and [pricing](docs/pricing.md) |
-| [.github/workflows](.github/workflows) | Pipelines that check every pull request, and release after a person approves |
+| [.github/workflows](.github/workflows) | Pipelines that check every pull request, release the app and its Azure resources after a person approves, and publish the welcome page |
 
 ## Prerequisites
 
@@ -90,8 +90,9 @@ The [Dockerfile](Dockerfile) puts the screens and the API in one image that list
 
 ## Release
 
-- **App check** runs on every pull request. It lints both parts, builds the image, and starts it.
+- **App check** runs on every pull request. It lints both parts, builds the welcome page and the image, and starts the image.
 - **App deploy** runs when the app changes on `main`, or by hand. It publishes the image, named after the commit, and waits. After you approve it under **Actions**, it publishes the agents that changed and releases the image to Azure. The previous version stays online until the new one is ready.
+- **Infrastructure check** and **Infrastructure deploy** do the same for the Bicep files. See [the infrastructure page](infrastructure/README.md#pipelines).
 
 The first time, make the image public, so Azure can download it without a password: open the package on GitHub, then **Package settings → Change visibility**. The image contains only code from this repository.
 
