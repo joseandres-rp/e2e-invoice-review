@@ -19,6 +19,7 @@ Keep the interface in this layout:
 
 ```text
 frontend/
+├── public/                  # The browser icon, and the welcome page's link preview image
 ├── src/
 │   ├── assets/samples/      # Copies of the samples that visitors can try
 │   ├── components/          # Small application components
