@@ -59,7 +59,7 @@ The `sandbox` environment in GitHub requires a reviewer and only accepts the `ma
 - **Infrastructure check** runs on pull requests that change these files. It lints and builds them and has no access to Azure.
 - **Infrastructure deploy** runs when these files change on `main`, or by hand. **Preview the Azure changes** shows what would change. **Deploy to Azure** then waits for approval. The app image that is running stays in place.
 
-**App check** and **App deploy** handle the app itself. See the [main README](../README.md#release).
+**App check** and **App deploy** handle the app itself, and **Welcome page deploy** the public page on GitHub Pages. See the [main README](../README.md#release).
 
 ### Approve a deployment
 

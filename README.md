@@ -9,6 +9,8 @@ An end-to-end application that reviews invoices and receipts for a fictional com
 
 > Inspired by and built from [daveebbelaar/e2e-invoice-review](https://github.com/daveebbelaar/e2e-invoice-review) and its [tutorial](https://learn.datalumina.com/docs/invoice-review), and extended since.
 
+The [welcome page](https://joseandres-rp.github.io/e2e-invoice-review/) is open to everyone. The app itself is invitation only, because every document costs paid AI calls.
+
 ## Project layout
 
 | Folder | Contents |
@@ -95,6 +97,13 @@ The first time, make the image public, so Azure can download it without a passwo
 
 To go back to an earlier version within 30 days, open its run of **App deploy** and choose **Re-run all jobs**. Then approve it. After that, revert the change on `main`.
 
+### Welcome page
+
+**Welcome page deploy** runs when the public page changes on `main`, or by hand, and publishes it on GitHub Pages without an approval. It has no access to Azure. It needs two settings in GitHub, once:
+
+- Under **Settings → Pages**, choose **GitHub Actions** as the source.
+- Under **Settings → Secrets and variables → Actions → Variables**, add `APP_URL` with the address of the hosted app.
+
 ## Check your changes
 
 The pull request pipeline runs these too:
@@ -107,4 +116,5 @@ uv run --locked --no-sync ruff format --check .
 cd ../frontend
 pnpm run lint
 pnpm run build
+pnpm run build:welcome
 ```

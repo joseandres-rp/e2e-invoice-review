@@ -11,8 +11,8 @@ Read `docs/client-brief.md` and `docs/architecture.md` before changing the proje
 - Agents: three Foundry prompt agents with strict structured output, called with the OpenAI SDK: `document-reader`, `ledger-classifier`, and `correction-email`. There is no agent framework.
 - VAT checks: local EU structure/checksum validation with `python-stdnum`; no live VIES claim.
 - Frontend: Vite, React, TypeScript strict, Tailwind CSS, shadcn/ui on Base UI, pnpm.
-- Hosting: Azure Container Apps, one container for the screens and the API.
-- Infrastructure: Bicep and GitHub Actions pipelines. Read `infrastructure/AGENTS.md` before changing it. Its pipeline rules also apply to `app-check.yml` and `app-deploy.yml`.
+- Hosting: Azure Container Apps, one container for the screens and the API. A static public welcome page on GitHub Pages.
+- Infrastructure: Bicep and GitHub Actions pipelines. Read `infrastructure/AGENTS.md` before changing it. Its pipeline rules also apply to `app-check.yml`, `app-deploy.yml`, and `welcome-deploy.yml`.
 - Verification: Ruff for the backend; TypeScript, ESLint, and a production build for the frontend; a manual browser walkthrough for the complete flow.
 
 ## Layout
@@ -43,6 +43,7 @@ Keep this overview and the layouts in the other `AGENTS.md` files up to date whe
 - `infrastructure/` holds only what the pipelines deploy. Files and commands that a person runs by hand belong in `playground/infrastructure/`.
 - Every Azure resource uses managed identity instead of keys. Never add a key to the settings.
 - Host the app only behind the Microsoft sign-in built into Container Apps, for invited people. Do not write login code of our own.
+- The welcome page is the only public part. It is static, never calls the API, and has no access to Azure. Never exempt an address of the app from the login.
 - Do not add queues, workers, batch processing, email ingestion/sending, or accounting integrations.
 - Receipt processing uses the same normalized financial-document data and a separate deterministic policy. Live VIES registration lookup remains outside the build.
 
