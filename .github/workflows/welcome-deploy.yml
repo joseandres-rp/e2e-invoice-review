@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - frontend/welcome.html
+      - frontend/public/favicon.svg
+      - frontend/public/social-preview.png
       - frontend/vite.config.ts
       - frontend/vite.welcome.config.ts
       - frontend/package.json
