@@ -52,9 +52,20 @@ Where to look:
 | A finance rule | `app/documents/validation/` |
 | The values a reviewer can correct | `app/documents/review/fields.py` |
 | The table or a query | `app/documents/database/` |
+| When documents are deleted | `app/documents/cleanup.py` |
 | The processing steps | `app/pipelines/steps/` |
 | The instructions of an AI agent | `app/pipelines/` or `app/correction_email/draft.py` |
 | The ledger accounts | `app/accounting/catalog.py` |
+
+## Nightly deletion
+
+[cleanup.py](app/documents/cleanup.py) deletes the results and files of earlier days (UTC). In Azure, a scheduled job runs it every night. To run it yourself, from this folder:
+
+```bash
+uv run --locked --no-sync python -m app.documents.cleanup
+```
+
+It uses the database and storage in your `.env`, and can't be undone in the app.
 
 ## Scripts
 

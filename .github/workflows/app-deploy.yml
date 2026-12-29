@@ -31,6 +31,7 @@ concurrency:
 env:
   RESOURCE_GROUP: rg-invoice-review-sandbox
   CONTAINER_APP: ca-invoice-review-sandbox
+  CLEANUP_JOB: caj-invoice-review-sandbox
   # Named after the commit, so every release can be traced and released again.
   IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
 
@@ -146,3 +147,12 @@ jobs:
           done
           echo "${names[0]} did not start. Look at its logs in log-core-sandbox."
           exit 1
+
+      # The nightly cleanup runs the same code as the app.
+      - name: Release the image to the cleanup job
+        run: >
+          az containerapp job update
+          --resource-group "$RESOURCE_GROUP"
+          --name "$CLEANUP_JOB"
+          --image "$IMAGE"
+          --output none

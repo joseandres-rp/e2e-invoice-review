@@ -23,6 +23,11 @@ param storageAccountName string
 @maxLength(32)
 param containerAppName string
 
+@description('Name of the job that deletes the documents of earlier days every night.')
+@minLength(2)
+@maxLength(32)
+param cleanupJobName string
+
 @description('Name of the shared Container Apps environment.')
 @minLength(2)
 @maxLength(32)
@@ -70,6 +75,20 @@ param sqlAdministratorLogin string
 @maxLength(36)
 param sqlAdministratorObjectId string
 
+// The app and the nightly job run the same code, so they get the same settings.
+var backendSettings = [
+  { name: 'AZURE_SQL_SERVER', value: sql.outputs.serverAddress }
+  { name: 'AZURE_SQL_DATABASE', value: sql.outputs.databaseName }
+  { name: 'AZURE_STORAGE_ENDPOINT', value: storage.outputs.blobEndpoint }
+  // Built from the name, so the pipeline needs no role on the Foundry resource.
+  { name: 'AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT', value: 'https://${foundryName}.services.ai.azure.com/' }
+  { name: 'AZURE_OPENAI_DEPLOYMENT', value: modelDeploymentName }
+  {
+    name: 'FOUNDRY_PROJECT_ENDPOINT'
+    value: 'https://${foundryName}.services.ai.azure.com/api/projects/${foundryProjectName}'
+  }
+]
+
 module sql 'modules/sql.bicep' = {
   name: '${deployment().name}-sql'
   params: {
@@ -101,18 +120,21 @@ module containerApp 'modules/container-app.bicep' = if (!empty(loginClientId)) {
     image: containerImage
     port: containerPort
     loginClientId: loginClientId
-    settings: [
-      { name: 'AZURE_SQL_SERVER', value: sql.outputs.serverAddress }
-      { name: 'AZURE_SQL_DATABASE', value: sql.outputs.databaseName }
-      { name: 'AZURE_STORAGE_ENDPOINT', value: storage.outputs.blobEndpoint }
-      // Built from the name, so the pipeline needs no role on the Foundry resource.
-      { name: 'AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT', value: 'https://${foundryName}.services.ai.azure.com/' }
-      { name: 'AZURE_OPENAI_DEPLOYMENT', value: modelDeploymentName }
-      {
-        name: 'FOUNDRY_PROJECT_ENDPOINT'
-        value: 'https://${foundryName}.services.ai.azure.com/api/projects/${foundryProjectName}'
-      }
-    ]
+    settings: backendSettings
+  }
+}
+
+// Like the app, it needs the shared environment and the identity to exist already.
+module cleanupJob 'modules/container-app-job.bicep' = if (!empty(loginClientId)) {
+  name: '${deployment().name}-container-app-job'
+  params: {
+    location: location
+    name: cleanupJobName
+    environmentName: containerAppsEnvironmentName
+    environmentResourceGroupName: containerAppsEnvironmentResourceGroupName
+    identityName: appIdentityName
+    image: containerImage
+    settings: backendSettings
   }
 }
 

@@ -140,6 +140,15 @@ class DocumentRepository:
     def delete(self, document_id: UUID) -> None:
         self._fetch_one("DELETE FROM dbo.documents OUTPUT deleted.id WHERE id = ?", document_id)
 
+    def delete_before(self, moment: datetime) -> int:
+        """Delete every document processed before this moment. Return how many."""
+        with self._database.connect() as connection:
+            cursor = connection.execute(
+                "DELETE FROM dbo.documents WHERE processed_at < ?",
+                moment.astimezone(UTC).replace(tzinfo=None),
+            )
+            return cursor.rowcount
+
     def _update(
         self, document_id: UUID, expected: list[ReviewStatus], values: dict[str, object]
     ) -> bool:

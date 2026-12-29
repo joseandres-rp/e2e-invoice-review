@@ -1,5 +1,6 @@
 """Original files in Blob Storage, named after their document ID."""
 
+from datetime import datetime
 from uuid import UUID
 
 from app.documents.files.upload import MEDIA_TYPES
@@ -25,3 +26,11 @@ class DocumentStorage:
 
     def delete(self, document_id: UUID, extension: str) -> None:
         self._blobs.delete(f"{document_id}{extension}")
+
+    def list_before(self, moment: datetime) -> list[str]:
+        """Return the names of the files saved before this moment."""
+        return self._blobs.list_before(moment)
+
+    def delete_files(self, names: list[str]) -> None:
+        for name in names:
+            self._blobs.delete(name)

@@ -44,7 +44,8 @@ Keep this overview and the layouts in the other `AGENTS.md` files up to date whe
 - Every Azure resource uses managed identity instead of keys. Never add a key to the settings.
 - Host the app only behind the Microsoft sign-in built into Container Apps, for invited people. Do not write login code of our own.
 - The welcome page is the only public part. It is static, never calls the API, and has no access to Azure. Never exempt an address of the app from the login.
-- Do not add queues, workers, batch processing, email ingestion/sending, or accounting integrations.
+- Documents are deleted after the day they were processed (UTC), by one nightly job that runs `backend/app/documents/cleanup.py`. It is the only background work.
+- Do not add other queues, workers, batch processing, email ingestion/sending, or accounting integrations.
 - Receipt processing uses the same normalized financial-document data and a separate deterministic policy. Live VIES registration lookup remains outside the build.
 
 ## Dependencies

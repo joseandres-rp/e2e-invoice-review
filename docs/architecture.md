@@ -12,6 +12,7 @@ This page describes the application built from the [client brief](client-brief.m
 - Deterministic invoice and receipt rules remain separate from model extraction.
 - Endpoints own HTTP concerns, a service owns orchestration, and a repository owns Azure SQL access.
 - Results are stored in Azure SQL as one row per document. The original files are in a private Azure Blob Storage container, named after the document ID. Browsers only get them through the API.
+- Documents live for one day (UTC). A scheduled job deletes the results and files of earlier days every night, whether or not anyone uses the app. It looks at the files first and only wakes the database when there is something to delete. The files go last, so a run that failed is finished by the next one.
 - The app signs in to every Azure service as one identity: the developer's own locally, a managed identity in Azure. There are no keys.
 - The API can serve the built screens, so the hosted app has one address and one login.
 - In Azure, the platform checks the Microsoft login before a request reaches the app. The app has no login code.
@@ -32,6 +33,7 @@ This page describes the application built from the [client brief](client-brief.m
 | Finance rules | `backend/app/documents/validation/` |
 | Corrections, and merging both readings | `backend/app/documents/review/` |
 | Azure SQL queries and the table | `backend/app/documents/database/` |
+| Nightly deletion | `backend/app/documents/cleanup.py` |
 | Processing steps, and two of the agents | `backend/app/pipelines/` |
 | Correction email, and its agent | `backend/app/correction_email/` |
 | Provider adapters | `backend/app/services/` |
