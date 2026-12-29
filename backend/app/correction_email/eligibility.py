@@ -1,6 +1,6 @@
 """Decide which problems the supplier can fix. Pure functions."""
 
-from app.invoices.validation import CheckStatus, ValidationCheck
+from app.documents.validation.models import CheckStatus, ValidationCheck
 from app.schemas.common import DocumentType
 
 # Not here: duplicates, differing AI readings, and low confidence. Those are for the reviewer.

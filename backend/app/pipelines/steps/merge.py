@@ -1,4 +1,4 @@
-from app.invoices.merge import MergedDocument, merge
+from app.documents.review.merge import MergedDocument, merge
 from app.pipelines.pipeline import PipelineContext, Step
 from app.pipelines.steps.normalize import NormalizeStep
 from app.pipelines.steps.read import ReadStep

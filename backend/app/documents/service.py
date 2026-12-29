@@ -8,30 +8,24 @@ from uuid import UUID, uuid4
 from app.accounting.catalog import LedgerAccount
 from app.correction_email.draft import CorrectionEmail, draft_correction_email
 from app.correction_email.eligibility import find_supplier_issues
+from app.documents.database.records import (
+    DocumentSummary,
+    ProcessedDocument,
+    ReviewStatus,
+)
+from app.documents.database.repository import DocumentRepository
+from app.documents.events import DoneEvent, ProcessingEvent, StepEvent, StepInfo, StepsEvent
+from app.documents.files.storage import DocumentStorage
+from app.documents.files.upload import MEDIA_TYPES
+from app.documents.response import DocumentResponse, build_response
+from app.documents.review.corrections import apply_fields, changed_fields, read_fields
+from app.documents.review.fields import ReviewInput
 from app.errors import (
     ApprovalBlockedError,
     NothingToCorrectError,
     NotReviewableError,
     StatusChangedError,
 )
-from app.invoices.merge import find_conflicts
-from app.invoices.models import (
-    DocumentRecord,
-    DocumentResponse,
-    DocumentSummary,
-    DoneEvent,
-    ProcessedDocument,
-    ProcessingEvent,
-    ReviewStatus,
-    StepEvent,
-    StepInfo,
-    StepsEvent,
-)
-from app.invoices.repository import DocumentRepository
-from app.invoices.review import ReviewInput, apply_fields, changed_fields, read_fields
-from app.invoices.storage import DocumentStorage
-from app.invoices.upload import MEDIA_TYPES
-from app.invoices.validation import validate_document
 from app.pipelines.document_processing import DOCUMENT_PIPELINE
 from app.pipelines.pipeline import PipelineContext, StepResults
 from app.pipelines.steps import (
@@ -94,7 +88,7 @@ class DocumentService:
         return self._repository.list_recent()
 
     def get(self, document_id: UUID) -> DocumentResponse:
-        return _to_response(self._repository.get(document_id))
+        return build_response(self._repository.get(document_id))
 
     def get_file(self, document_id: UUID) -> tuple[bytes, str]:
         """Return the original file and its media type."""
@@ -114,7 +108,7 @@ class DocumentService:
         is_changed = bool(changed_fields(read_fields(original), current))
         # The history marks duplicates itself, because they can appear and disappear later.
         preview = record.model_copy(update={"corrections": current, "duplicate_of": None})
-        errors = sum(check.blocks_approval for check in _to_response(preview).checks)
+        errors = sum(check.blocks_approval for check in build_response(preview).checks)
         saved = self._repository.save_review(
             document_id, current if is_changed else None, ledger_account, corrected, errors
         )
@@ -190,42 +184,4 @@ def _to_processed(document_id: UUID, file_name: str, results: StepResults) -> Pr
         filled_fields=merged.filled_fields if merged else [],
         checks=results.find(ValidateStep) or [],
         ledger=results.find(LedgerStep),
-    )
-
-
-def _to_response(record: DocumentRecord) -> DocumentResponse:
-    """Combine what the pipeline found with the corrections, and check the result again."""
-    processed = record.processed
-    document, original, fields = processed.document, None, None
-    corrected, conflicts, checks = [], [], []
-    if document is not None:
-        original = fields = read_fields(document)
-        if record.corrections is not None:
-            fields = record.corrections
-            document = apply_fields(document, fields)
-        corrected = changed_fields(original, fields)
-        confidence = processed.extracted and processed.extracted.document_confidence
-        second = processed.second_reading
-        if second is not None:
-            # A person has already decided about a corrected value.
-            conflicts = [c for c in find_conflicts(original, second) if c not in corrected]
-        checks = validate_document(
-            document, confidence, record.duplicate_of, conflicts if second else None
-        )
-
-    return DocumentResponse(
-        **processed.model_copy(update={"document": document, "checks": checks}).__dict__,
-        status=record.status,
-        decided_at=record.decided_at,
-        rejection_reason=record.rejection_reason,
-        fields=fields,
-        original_fields=original,
-        corrected_fields=corrected,
-        conflicts=conflicts,
-        ledger_account=record.ledger_account or (processed.ledger and processed.ledger.account),
-        can_approve=record.status == ReviewStatus.PENDING
-        and document is not None
-        and not any(check.blocks_approval for check in checks),
-        can_request_correction=record.status != ReviewStatus.APPROVED
-        and bool(find_supplier_issues(processed.classification.document_type, checks)),
     )

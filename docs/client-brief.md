@@ -6,7 +6,7 @@ Northstar Facilities B.V. is a fictional facilities-management company based in 
 
 Maya works in finance and administration. Supplier invoices and employee expense receipts arrive as digital PDFs, scans, screenshots, and phone photos. They may be written in English, Dutch, German, or French. Before a document enters bookkeeping, Maya needs to know what it is, confirm the important values, check VAT and totals, and assign the correct account.
 
-All product copy, source code, documentation, and teaching content is English. Only the example supplier documents vary in language.
+All product copy, source code, and documentation is English. Only the example supplier documents vary in language.
 
 ## User story
 
@@ -15,18 +15,19 @@ All product copy, source code, documentation, and teaching content is English. O
 ## What's included in the build
 
 - One PDF or image per upload, with a 4 MB limit.
-- Automatic invoice/receipt recognition with strict Azure OpenAI output.
+- Automatic invoice/receipt recognition with strict structured output from an AI agent in Microsoft Foundry.
 - Azure AI Document Intelligence `prebuilt-invoice` and `prebuilt-receipt` extraction.
-- An independent Azure OpenAI extraction of the same PDF/PNG/JPEG.
+- An independent extraction of the same PDF/PNG/JPEG by that agent.
 - A deterministic merge that keeps Document Intelligence values and fills only its missing fields from the LLM, with visible provenance and conflicts.
 - Invoice supplier/customer details and VAT IDs, dates, PO, currency, and totals.
 - Receipt merchant, transaction date, expense category, subtotal, VAT, and total.
 - Offline EU invoice VAT format/checksum validation plus receipt VAT-total reconciliation.
 - Separate deterministic invoice and receipt policies, duplicate detection, corrections, approval, and rejection.
-- A fixed Northstar GL catalog plus an Azure OpenAI structured suggestion that a reviewer can override.
-- Azure SQL Database, local file storage, and a guided welcome → upload/preview → process → review flow.
-- Review history with explicit local deletion so the same invoice can be demonstrated again.
-- An on-demand Azure OpenAI correction-email draft with Copy and Close; the app never sends it.
+- A fixed Northstar GL catalog plus a suggestion from a second agent that a reviewer can override.
+- Azure SQL Database for the results, private Azure Blob Storage for the original files, and a guided welcome → upload/preview → process → review flow.
+- Review history with explicit deletion so the same invoice can be demonstrated again.
+- An on-demand correction-email draft from a third agent, with Copy and Close; the app never sends it.
+- Hosting in Azure behind a Microsoft login, for invited people.
 - A 13-document fictional multilingual corpus containing 12 invoices and one imperfect Dutch fuel receipt.
 
 ## Northstar policy

@@ -4,28 +4,43 @@ Read `docs/client-brief.md` and `docs/architecture.md` before changing the proje
 
 ## Stack
 
-- Backend: Python 3.12+, uv, FastAPI, Pydantic v2, `mssql-python`, Azure SQL Database.
-- Extraction: Azure AI Document Intelligence `prebuilt-invoice` and `prebuilt-receipt`.
-- Agents: three Foundry prompt agents with strict structured output: `document-reader`, `ledger-classifier`, and `correction-email`.
+- Backend: Python 3.12+, uv, FastAPI, Pydantic v2 with `pydantic-settings`.
+- Database: Azure SQL Database through `mssql-python`, with plain SQL and no ORM.
 - Files: original documents are stored in Azure Blob Storage.
-- Hosting: Azure Container Apps, one container for the screens and the API.
+- Extraction: Azure AI Document Intelligence `prebuilt-invoice` and `prebuilt-receipt`.
+- Agents: three Foundry prompt agents with strict structured output, called with the OpenAI SDK: `document-reader`, `ledger-classifier`, and `correction-email`. There is no agent framework.
 - VAT checks: local EU structure/checksum validation with `python-stdnum`; no live VIES claim.
-- Frontend: Vite, React, TypeScript strict, Tailwind CSS, pnpm.
+- Frontend: Vite, React, TypeScript strict, Tailwind CSS, shadcn/ui on Base UI, pnpm.
+- Hosting: Azure Container Apps, one container for the screens and the API.
 - Infrastructure: Bicep and GitHub Actions pipelines. Read `infrastructure/AGENTS.md` before changing it. Its pipeline rules also apply to `app-check.yml` and `app-deploy.yml`.
-- Verification: Ruff for backend; TypeScript, ESLint, production build, explicit live evaluators, and a manual browser walkthrough for the complete flow.
+- Verification: Ruff for the backend; TypeScript, ESLint, and a production build for the frontend; a manual browser walkthrough for the complete flow.
+
+## Layout
+
+```text
+backend/          # The API. Endpoints are in app/api/. Read backend/AGENTS.md
+frontend/         # The screens. Read frontend/AGENTS.md
+infrastructure/   # Only the Bicep files that the pipelines deploy. Read infrastructure/AGENTS.md
+samples/          # Fictional documents, with their expected values in manifest.json
+docs/             # Client brief, architecture, and pricing
+playground/       # Local only: experiments, and the Azure setup a person does by hand
+```
+
+Keep this overview and the layouts in the other `AGENTS.md` files up to date when files move.
 
 ## Boundaries
 
-- Azure SDK types stop in the adapters under `backend/app/services/`. They all share the sign-in in `azure_credential.py`.
+- Azure SDK types stop in the adapters under `backend/app/services/`, except Document Intelligence fields, which the `mapping.py` files in `backend/app/schemas/` read. The adapters all share the sign-in in `azure_credential.py`.
 - OpenAI SDK types stop in `backend/app/services/azure_foundry.py`. It publishes and calls the agents.
 - Agents are defined only in this repository. Never create or change one in the Foundry portal. After changing instructions, an output format, or the model, run `scripts/publish_agents.py`; the app only calls the version that matches its code.
 - The document reviewer receives the original PDF/PNG/JPEG and returns classification plus provider-independent structured fields. Document Intelligence remains primary; deterministic merging only fills its missing fields and exposes provenance.
 - The GL categorizer receives normalized invoice fields only.
 - The GL catalog and selection validation live in `backend/app/accounting/`; model output never becomes business policy.
-- Business rules live in `backend/app/invoices/validation.py` and must be pure.
-- HTTP concerns live in `routes.py`; orchestration lives in `service.py`; database access lives in `repository.py`.
-- Once those modules are introduced, settings are read only through `backend/app/config.py` and `frontend/src/lib/env.ts`.
+- Business rules live in `backend/app/documents/validation/` and must be pure.
+- Every HTTP endpoint lives in `backend/app/api/`; orchestration lives in `documents/service.py`; database access lives in `documents/database/repository.py`.
+- Settings are read only through `backend/app/config.py` and `frontend/src/lib/env.ts`.
 - Deploy all Azure resources to `rg-invoice-review-sandbox`, follow its naming convention, and always ask for approval of a resource name before using it. The one exception is `rg-core-sandbox`, with the shared Container Apps environment `cae-core-sandbox` and its log workspace `log-core-sandbox`.
+- `infrastructure/` holds only what the pipelines deploy. Files and commands that a person runs by hand belong in `playground/infrastructure/`.
 - Every Azure resource uses managed identity instead of keys. Never add a key to the settings.
 - Host the app only behind the Microsoft sign-in built into Container Apps, for invited people. Do not write login code of our own.
 - Do not add queues, workers, batch processing, email ingestion/sending, or accounting integrations.
@@ -53,8 +68,8 @@ Read `docs/client-brief.md` and `docs/architecture.md` before changing the proje
 
 ## Verification policy
 
-- Do not add automated test suites, `tests/` directories, or `*.test.*` files to this end-to-end teaching project.
-- Keep verification proportional and demo-oriented: verify locked installs on the starter; as code is added, lint the backend, type-check/lint/build the frontend, exercise the fictional corpus evaluators when cloud usage is intended, and manually walk through the user story in the browser.
+- Do not add automated test suites, `tests/` directories, or `*.test.*` files.
+- Keep verification proportional: lint the backend, type-check/lint/build the frontend, and manually walk through the user story in the browser. Processing the samples makes paid Azure calls, so ask first.
 - Keep deterministic business rules and provider boundaries explicit and easy to inspect even though they are not backed by a committed unit-test suite.
 
 ## Secrets and data

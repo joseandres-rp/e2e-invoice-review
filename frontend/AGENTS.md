@@ -1,6 +1,6 @@
 # Frontend agent instructions
 
-Read [../AGENTS.md](../AGENTS.md) first. The root file contains the project-wide product boundaries, dependency policy, teaching rules, and verification policy. This file adds frontend-specific conventions.
+Read [../AGENTS.md](../AGENTS.md) first. The root file contains the project-wide product boundaries, dependency policy, and verification policy. This file adds frontend-specific conventions.
 
 ## Stack
 
@@ -11,7 +11,7 @@ Read [../AGENTS.md](../AGENTS.md) first. The root file contains the project-wide
 - Native browser APIs and `fetch` for client behavior and HTTP.
 - `pnpm` for dependency management.
 
-This is not a Next.js application. Do not introduce Next.js, SSR, server components, file-based routing, or a Node application server. The stack is locked unless I explicitly approve a change.
+This is not a Next.js application. Do not introduce Next.js, SSR, server components, file-based routing, or a Node application server. The stack is locked unless a change is explicitly approved.
 
 ## Layout
 
@@ -41,7 +41,7 @@ Do not create route, state, form, or component frameworks before the workflow ne
 - Keep components small, focused, and manually inspectable. One component per file is the default.
 - Prefer `useState`, `useReducer`, and derived values before adding an external state library.
 - Prefer native forms, `FormData`, `Date`, `Intl`, `URL`, and collection methods over helper packages.
-- Keep HTTP behind the thin typed client in `src/lib/api.ts` once that module exists. Use native `fetch`; do not add Axios or another HTTP wrapper.
+- Keep HTTP behind the thin typed client in `src/lib/api.ts`. Use native `fetch`; do not add Axios or another HTTP wrapper.
 - Keep provider and API response shapes behind types in `src/lib`. Components should consume application-facing types.
 - Use Tailwind classes and the shared global stylesheet. Do not add CSS modules, styled-components, Emotion, or another styling system.
 - Make loading, provider failure, validation issues, review state, and destructive actions visible to the user.
@@ -49,7 +49,7 @@ Do not create route, state, form, or component frameworks before the workflow ne
 
 ## Configuration
 
-- `src/lib/env.ts` is the only frontend environment boundary once implementation begins.
+- `src/lib/env.ts` is the only frontend environment boundary.
 - Keep `VITE_API_BASE_URL` as the backend URL for local development and validate it at application startup. In the hosted app it is empty, because the API serves the screens from its own address.
 - Never read `import.meta.env` directly from components or unrelated helpers.
 - Only `VITE_`-prefixed values are exposed to browser code. Never put secrets in frontend environment files.
@@ -76,4 +76,4 @@ pnpm build
 
 Complete verification includes a manual browser walkthrough of the full upload, processing, review, correction, decision, history, and deletion workflow.
 
-Do not add Vitest, Jest, Playwright, Cypress, `*.test.*`, or another automated frontend test setup. This weekly teaching project uses strict typing, linting, production builds, and manual browser verification as defined by the root instructions.
+Do not add Vitest, Jest, Playwright, Cypress, `*.test.*`, or another automated frontend test setup.

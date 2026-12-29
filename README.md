@@ -1,22 +1,24 @@
 # Invoice Review
 
-> Inspired by and built from [daveebbelaar/e2e-invoice-review](https://github.com/daveebbelaar/e2e-invoice-review).
+An end-to-end application that reviews invoices and receipts for a fictional company, Northstar Facilities B.V. It combines two AI readings, fixed finance rules, and a person who decides.
 
-An end-to-end invoice and receipt review application, built step by step. The goal is a workflow for Northstar Facilities B.V. that combines Azure document extraction, deterministic finance rules, Azure SQL persistence, and a human review interface.
+1. Upload a PDF or image, in English, Dutch, German, or French.
+2. Azure AI Document Intelligence and an AI agent each read it. The app merges both readings and shows where they differ.
+3. Fixed rules check VAT IDs, totals, dates, and duplicates. A second agent suggests a ledger account.
+4. A person corrects the values and approves or rejects. For a supplier's mistake, a third agent drafts an email. The app never sends it.
 
-Tutorial: <https://learn.datalumina.com/docs/invoice-review>
+> Inspired by and built from [daveebbelaar/e2e-invoice-review](https://github.com/daveebbelaar/e2e-invoice-review) and its [tutorial](https://learn.datalumina.com/docs/invoice-review), and extended since.
 
-## What is included
+## Project layout
 
-- The client brief and the starter project architecture
-- A fictional 13-document multilingual corpus
-- Safe environment templates
-- Exact dependency pins and lockfiles
-- A FastAPI backend that reads each document with two AI services, merges and checks the values, suggests a ledger account, and saves the result
-- A React frontend to preview a document, follow its processing live, correct it, and approve or reject it, with a history of earlier ones
-- An email draft that asks the supplier to correct an invoice, in English, Dutch, German, or French. The app never sends it
-- Bicep files for everything it needs in Azure, without keys or passwords, described in [infrastructure](infrastructure/README.md)
-- GitHub Actions pipelines that check every pull request, and release to Azure after a person approves
+| Folder | Contents |
+| --- | --- |
+| [backend](backend/README.md) | The FastAPI service, with a list of every endpoint |
+| [frontend](frontend/README.md) | The React screens |
+| [infrastructure](infrastructure/README.md) | Bicep files that the pipelines deploy to Azure, without keys or passwords |
+| [samples](samples/README.md) | 13 fictional documents to try |
+| [docs](docs/architecture.md) | [Client brief](docs/client-brief.md), [architecture](docs/architecture.md), and [pricing](docs/pricing.md) |
+| [.github/workflows](.github/workflows) | Pipelines that check every pull request, and release after a person approves |
 
 ## Prerequisites
 
@@ -52,7 +54,7 @@ Your Azure account needs these roles. Owner alone is not enough to read data:
 | Foundry User | The Foundry project with the agents |
 | Storage Blob Data Contributor | The storage account, which needs a private container named `documents` |
 
-Deploy the database and allow your computer through its firewall with [the infrastructure guide](infrastructure/README.md), then create its table once:
+You also need an Azure SQL database that you can administer with Microsoft Entra, and a firewall rule for your computer. [The infrastructure page](infrastructure/README.md) lists every Azure resource. Then create the table once:
 
 ```bash
 cd backend
@@ -93,14 +95,16 @@ The first time, make the image public, so Azure can download it without a passwo
 
 To go back to an earlier version within 30 days, open its run of **App deploy** and choose **Re-run all jobs**. Then approve it. After that, revert the change on `main`.
 
-## Verify the installation
+## Check your changes
+
+The pull request pipeline runs these too:
 
 ```bash
 cd backend
-uv sync --locked
+uv run --locked --no-sync ruff check .
+uv run --locked --no-sync ruff format --check .
 
 cd ../frontend
-pnpm install --frozen-lockfile
+pnpm run lint
+pnpm run build
 ```
-
-Start with [the client brief](docs/client-brief.md), then follow the [complete tutorial](https://learn.datalumina.com/docs/invoice-review).

@@ -16,6 +16,7 @@ class LedgerAccountResponse(BaseModel):
 
 @router.get("")
 def list_ledger_accounts() -> list[LedgerAccountResponse]:
+    """List the accounts a reviewer can choose from."""
     return [
         LedgerAccountResponse(code=code, name=details.name, description=details.description)
         for code, details in LEDGER_CATALOG.items()

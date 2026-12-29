@@ -1,7 +1,5 @@
 """Check an uploaded file before it costs an Azure call."""
 
-from fastapi import UploadFile
-
 from app.config import MAX_UPLOAD_BYTES
 from app.errors import EmptyFileError, FileTooLargeError, UnsupportedFileTypeError
 
@@ -14,14 +12,13 @@ SIGNATURES = {
 MEDIA_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg"}
 
 
-async def read_upload(file: UploadFile) -> tuple[bytes, str]:
-    """Return the content and the file extension that matches it."""
-    content = await file.read(MAX_UPLOAD_BYTES + 1)
+def check_upload(content: bytes) -> str:
+    """Return the file extension that matches the content, or refuse the file."""
     if not content:
         raise EmptyFileError
     if len(content) > MAX_UPLOAD_BYTES:
         raise FileTooLargeError
     for signature, extension in SIGNATURES.items():
         if content.startswith(signature):
-            return content, extension
+            return extension
     raise UnsupportedFileTypeError

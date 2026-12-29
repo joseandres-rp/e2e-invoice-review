@@ -38,7 +38,7 @@ resource server 'Microsoft.Sql/servers@2025-01-01' = {
       tenantId: tenant().tenantId
     }
     minimalTlsVersion: '1.2'
-    // The address is public, but the firewall only allows Azure and the IPs added by hand. See README.md.
+    // The address is public, but the firewall only allows Azure and the IPs that a person added by hand.
     publicNetworkAccess: 'Enabled'
   }
 }

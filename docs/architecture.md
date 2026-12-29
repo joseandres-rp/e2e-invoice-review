@@ -10,7 +10,7 @@ This page describes the application built from the [client brief](client-brief.m
 - Every published agent version carries a fingerprint of its definition. The app calls the version that matches its own code, so publishing a change never affects an app that is already running, and going back to an older release brings its agents back.
 - Foundry doesn't keep the conversations. Its traces do hold the values and answers, but not the file. That is fine for fictional samples; real invoices would need a decision about how long to keep them.
 - Deterministic invoice and receipt rules remain separate from model extraction.
-- Routes own HTTP concerns, a service owns orchestration, and a repository owns Azure SQL access.
+- Endpoints own HTTP concerns, a service owns orchestration, and a repository owns Azure SQL access.
 - Results are stored in Azure SQL as one row per document. The original files are in a private Azure Blob Storage container, named after the document ID. Browsers only get them through the API.
 - The app signs in to every Azure service as one identity: the developer's own locally, a managed identity in Azure. There are no keys.
 - The API can serve the built screens, so the hosted app has one address and one login.
@@ -21,6 +21,20 @@ This page describes the application built from the [client brief](client-brief.m
 - Checks are calculated when a document is opened and again before it is approved. An error blocks approval, a warning doesn't.
 - A person approves, rejects, or requests a supplier correction after seeing evidence and uncertainty.
 - Fixed rules decide which problems a supplier can fix. AI drafts the email on request, and a person copies and sends it. The app never does.
+
+## Where things are
+
+| Part | Code |
+| --- | --- |
+| HTTP endpoints | `backend/app/api/` |
+| Document workflow | `backend/app/documents/service.py` |
+| Finance rules | `backend/app/documents/validation/` |
+| Corrections, and merging both readings | `backend/app/documents/review/` |
+| Azure SQL queries and the table | `backend/app/documents/database/` |
+| Processing steps, and two of the agents | `backend/app/pipelines/` |
+| Correction email, and its agent | `backend/app/correction_email/` |
+| Provider adapters | `backend/app/services/` |
+| Review screens | `frontend/src/` |
 
 ## Flow
 
