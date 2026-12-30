@@ -1,5 +1,7 @@
 # Invoice Review
 
+![Invoice Review: two AI readings, fixed finance rules, and a person who decides](frontend/public/social-preview.png)
+
 An end-to-end application that reviews invoices and receipts for a fictional company, Northstar Facilities B.V. It combines two AI readings, fixed finance rules, and a person who decides.
 
 1. Upload a PDF or image, in English, Dutch, German, or French.
@@ -10,6 +12,12 @@ An end-to-end application that reviews invoices and receipts for a fictional com
 > Inspired by and built from [daveebbelaar/e2e-invoice-review](https://github.com/daveebbelaar/e2e-invoice-review) and its [tutorial](https://learn.datalumina.com/docs/invoice-review), and extended since.
 
 The [welcome page](https://joseandres-rp.github.io/e2e-invoice-review/) is open to everyone. The app itself is invitation only, because every document costs paid AI calls.
+
+## Architecture
+
+One container app in Azure serves the screens and the API, behind a Microsoft login. It calls the AI services and keeps each document for one day. [The architecture page](docs/architecture.md) explains the decisions behind it.
+
+[![Architecture of Invoice Review in Azure, from the Microsoft login to the container app, the AI services, and the storage](docs/architecture.svg)](docs/architecture.md)
 
 ## Project layout
 
@@ -99,6 +107,8 @@ The first time, make the image public, so Azure can download it without a passwo
 To go back to an earlier version within 30 days, open its run of **App deploy** and choose **Re-run all jobs**. Then approve it. After that, revert the change on `main`.
 
 ### Welcome page
+
+[![The public welcome page: what the app does in three steps, and why it is invitation only](docs/welcome-page.png)](https://joseandres-rp.github.io/e2e-invoice-review/)
 
 **Welcome page deploy** runs when the public page changes on `main`, or by hand, and publishes it on GitHub Pages without an approval. It has no access to Azure. It needs two settings in GitHub, once:
 

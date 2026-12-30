@@ -2,27 +2,46 @@
 
 This page describes the application built from the [client brief](client-brief.md). It runs on a developer's computer, and in Azure Container Apps for invited people.
 
-## Boundaries
+[![Architecture of Invoice Review: a person signs in with Microsoft and uses one container app, which calls Document Intelligence and three Foundry agents, and keeps its documents in Blob Storage and Azure SQL](architecture.svg)](architecture.svg)
 
-- Provider adapters normalize Azure responses before data reaches the domain.
-- Two AI services read each document independently. Document Intelligence is primary, and an AI agent only fills values it missed. Disagreements are shown to the reviewer.
-- Three Foundry prompt agents read the document, suggest a ledger account, and draft the correction email. Their instructions and output formats are defined in this repository, not in the portal.
-- Every published agent version carries a fingerprint of its definition. The app calls the version that matches its own code, so publishing a change never affects an app that is already running, and going back to an older release brings its agents back.
-- Foundry doesn't keep the conversations. Its traces do hold the values and answers, but not the file. That is fine for fictional samples; real invoices would need a decision about how long to keep them.
-- Deterministic invoice and receipt rules remain separate from model extraction.
-- Endpoints own HTTP concerns, a service owns orchestration, and a repository owns Azure SQL access.
-- Results are stored in Azure SQL as one row per document. The original files are in a private Azure Blob Storage container, named after the document ID. Browsers only get them through the API.
-- Documents live for one day (UTC). A scheduled job deletes the results and files of earlier days every night, whether or not anyone uses the app. It looks at the files first and only wakes the database when there is something to delete. The files go last, so a run that failed is finished by the next one.
-- The app signs in to every Azure service as one identity: the developer's own locally, a managed identity in Azure. There are no keys.
-- The API can serve the built screens, so the hosted app has one address and one login.
-- In Azure, the platform checks the Microsoft login before a request reaches the app. The app has no login code.
-- A static welcome page on GitHub Pages is the only public part. It explains the app and links to the login. It never calls the API, so visitors can't cause AI costs or wake the app.
-- Environment values are read through one backend settings module and one frontend environment module.
-- Processing sends one JSON line per step, so the screen shows real progress.
+Select the diagram to open it at full size.
+
+## At a glance
+
+- **One way in.** The screens and the API share one address, behind a Microsoft login. Only the static welcome page is public.
+- **Two independent readings.** Document Intelligence and an AI agent both read every invoice and receipt.
+- **AI suggests, a person decides.** Fixed rules check the values. The reviewer approves, rejects, or asks for a correction email, which the app never sends.
+- **Data for one day.** Files and results are deleted every night (UTC).
+- **No keys.** One managed identity signs in to every Azure service.
+
+## Decisions behind the diagram
+
+### Reading and checking
+
+- Document Intelligence is primary. The agent only fills values it missed, and the reviewer sees where the two disagree.
 - What the AI read is never changed. Corrections and decisions are saved next to it.
 - Checks are calculated when a document is opened and again before it is approved. An error blocks approval, a warning doesn't.
-- A person approves, rejects, or requests a supplier correction after seeing evidence and uncertainty.
-- Fixed rules decide which problems a supplier can fix. AI drafts the email on request, and a person copies and sends it. The app never does.
+- Fixed rules, not AI, decide which problems a supplier can fix.
+
+### Agents
+
+- Their instructions and output formats are defined in this repository, not in the portal.
+- Every published version carries a fingerprint of its definition, and the app calls the version that matches its own code. Publishing a change never affects an app that is already running, and an older release gets its own agents back.
+- Foundry doesn't keep the conversations, but its traces do hold the values and answers, not the file. That is fine for fictional samples. Real invoices would need a decision about how long to keep them.
+
+### Data and access
+
+- Browsers only get the original files through the API.
+- The nightly job looks at the files first and only wakes the database when there is something to delete. The files go last, so the next run finishes one that failed.
+- The platform checks the login, so the app has no login code. On a developer's computer, the app signs in to Azure as the developer.
+- The welcome page never calls the API, so visitors can't cause AI costs or wake the app.
+
+### Code
+
+- Endpoints handle HTTP, a service runs the workflow, and a repository owns the database queries.
+- Provider adapters turn Azure responses into the app's own data shapes, so the finance rules never depend on Azure.
+- Processing sends one JSON line per step, so the screen shows real progress.
+- Environment values are read in one backend module and one frontend module.
 
 ## Where things are
 

@@ -22,7 +22,7 @@ backend/          # The API. Endpoints are in app/api/. Read backend/AGENTS.md
 frontend/         # The screens. Read frontend/AGENTS.md
 infrastructure/   # Only the Bicep files that the pipelines deploy. Read infrastructure/AGENTS.md
 samples/          # Fictional documents, with their expected values in manifest.json
-docs/             # Client brief, architecture, and pricing
+docs/             # Client brief, architecture with its diagram, pricing, and the README's screenshot
 playground/       # Local only: experiments, and the Azure setup a person does by hand
 ```
 
