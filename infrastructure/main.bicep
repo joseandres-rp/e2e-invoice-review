@@ -1,14 +1,14 @@
 targetScope = 'resourceGroup'
 
-@description('Region for all resources. The first free database fixes the region of every later free database in the subscription.')
+@description('Region for all resources.')
 param location string = resourceGroup().location
 
-@description('Name of the SQL server. It must be unique across Azure.')
+@description('Name of the shared SQL server. A person creates it by hand.')
 @minLength(1)
 @maxLength(63)
 param sqlServerName string
 
-@description('Name of the database that stores the reviews.')
+@description('Name of the database that stores the reviews. A person creates it by hand on the shared server.')
 @minLength(1)
 @maxLength(128)
 param sqlDatabaseName string
@@ -67,18 +67,13 @@ param containerPort int = 80
 @description('Client ID of the Microsoft Entra app that people sign in to. Without it, the container app is not deployed. Pass it when deploying; never commit it.')
 param loginClientId string = ''
 
-@description('Sign-in name of the Microsoft Entra user who administers the SQL server. Pass it when deploying; never commit it.')
-param sqlAdministratorLogin string
-
-@description('Object ID of the Microsoft Entra user who administers the SQL server. Pass it when deploying; never commit it.')
-@minLength(36)
-@maxLength(36)
-param sqlAdministratorObjectId string
+// Built from the name, so the pipeline needs no role on the shared server. The suffix starts with a dot.
+var sqlServerAddress = '${sqlServerName}${az.environment().suffixes.sqlServerHostname}'
 
 // The app and the nightly job run the same code, so they get the same settings.
 var backendSettings = [
-  { name: 'AZURE_SQL_SERVER', value: sql.outputs.serverAddress }
-  { name: 'AZURE_SQL_DATABASE', value: sql.outputs.databaseName }
+  { name: 'AZURE_SQL_SERVER', value: sqlServerAddress }
+  { name: 'AZURE_SQL_DATABASE', value: sqlDatabaseName }
   { name: 'AZURE_STORAGE_ENDPOINT', value: storage.outputs.blobEndpoint }
   // Built from the name, so the pipeline needs no role on the Foundry resource.
   { name: 'AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT', value: 'https://${foundryName}.services.ai.azure.com/' }
@@ -88,17 +83,6 @@ var backendSettings = [
     value: 'https://${foundryName}.services.ai.azure.com/api/projects/${foundryProjectName}'
   }
 ]
-
-module sql 'modules/sql.bicep' = {
-  name: '${deployment().name}-sql'
-  params: {
-    location: location
-    serverName: sqlServerName
-    databaseName: sqlDatabaseName
-    administratorLogin: sqlAdministratorLogin
-    administratorObjectId: sqlAdministratorObjectId
-  }
-}
 
 module storage 'modules/storage.bicep' = {
   name: '${deployment().name}-storage'
@@ -139,10 +123,10 @@ module cleanupJob 'modules/container-app-job.bicep' = if (!empty(loginClientId))
 }
 
 @description('Address the backend connects to.')
-output sqlServerAddress string = sql.outputs.serverAddress
+output sqlServerAddress string = sqlServerAddress
 
 @description('Name of the database that stores the reviews.')
-output sqlDatabaseName string = sql.outputs.databaseName
+output sqlDatabaseName string = sqlDatabaseName
 
 @description('Address of the file storage, for the backend.')
 output storageEndpoint string = storage.outputs.blobEndpoint

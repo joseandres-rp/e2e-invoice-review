@@ -39,7 +39,7 @@ Keep this overview and the layouts in the other `AGENTS.md` files up to date whe
 - Business rules live in `backend/app/documents/validation/` and must be pure.
 - Every HTTP endpoint lives in `backend/app/api/`; orchestration lives in `documents/service.py`; database access lives in `documents/database/repository.py`.
 - Settings are read only through `backend/app/config.py` and `frontend/src/lib/env.ts`.
-- Deploy all Azure resources to `rg-invoice-review-sandbox`, follow its naming convention, and always ask for approval of a resource name before using it. The one exception is `rg-core-sandbox`, with the shared Container Apps environment `cae-core-sandbox` and its log workspace `log-core-sandbox`.
+- Deploy all Azure resources to `rg-invoice-review-sandbox`, follow its naming convention, and always ask for approval of a resource name before using it. The exceptions are two shared groups that no pipeline changes: `rg-core-sandbox`, with the Container Apps environment `cae-core-sandbox`, its log workspace `log-core-sandbox`, and the SQL server `sql-core-sandbox` with this app's database; and `rg-foundry-sandbox`, with `aif-core-sandbox`, its Foundry projects, and its Key Vault.
 - `infrastructure/` holds only what the pipelines deploy. Files and commands that a person runs by hand belong in `playground/infrastructure/`.
 - Every Azure resource uses managed identity instead of keys. Never add a key to the settings.
 - Host the app only behind the Microsoft sign-in built into Container Apps, for invited people. Do not write login code of our own.
