@@ -67,6 +67,14 @@ uv run --locked --no-sync python -m app.documents.cleanup
 
 It uses the database and storage in your `.env`, and can't be undone in the app.
 
+## Tests
+
+```bash
+uv run --locked --no-sync pytest
+```
+
+The tests cover the finance rules, merging, mapping, the workflow, the API, and how the app handles answers and errors from Azure. They use fakes, so they are free and need no `.env`. They don't cover the SQL queries or how good the AI answers are.
+
 ## Scripts
 
 Run them from this folder. Both can safely run again:

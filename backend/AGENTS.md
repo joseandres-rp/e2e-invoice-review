@@ -12,6 +12,7 @@ Read [../AGENTS.md](../AGENTS.md) first. The root file contains the project-wide
 - Azure AI Document Intelligence, Foundry agents through the OpenAI SDK, and Azure Blob Storage behind provider adapters.
 - `python-stdnum` for EU VAT ID formats and checksums.
 - Ruff for linting, imports, and formatting.
+- pytest for unit tests.
 
 The stack is locked unless a change is explicitly approved.
 
@@ -39,6 +40,7 @@ backend/
 │   ├── schemas/             # Invoice, receipt, and their shared shape
 │   └── services/            # Azure adapters; SDK types stop here
 ├── scripts/                 # create_tables.py and publish_agents.py
+├── tests/                   # Unit tests. Start at examples.py
 ├── pyproject.toml
 └── uv.lock
 ```
@@ -89,8 +91,16 @@ Keep these checks green. The pull request pipeline runs them too:
 uv sync --locked
 uv run --locked --no-sync ruff check .
 uv run --locked --no-sync ruff format --check .
+uv run --locked --no-sync pytest
 ```
 
 Processing documents consumes paid or limited Azure capacity. State the expected calls and cost before doing it. Complete verification also includes a clean startup and the manual end-to-end workflow.
 
-Do not add `tests/`, `pytest`, or committed automated test files.
+### Tests
+
+- `tests/conftest.py` replaces every address and blocks the network, so a test can't reach Azure.
+- Start from the correct invoice and receipt in `tests/examples.py`, and change only the value the test is about.
+- Name a test after the behavior it protects, such as `test_primary_reading_is_never_replaced`.
+- Test through public functions. Replacing a service's client with a fake is the exception.
+- Run async code with `asyncio.run`. Do not add a pytest plugin for it.
+- Write a small fake instead of using a mocking library.

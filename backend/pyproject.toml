@@ -18,6 +18,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+  "pytest==9.2.0",
   "ruff==0.15.21",
 ]
 
@@ -32,3 +33,15 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest]
+testpaths = ["tests"]
+pythonpath = ["."]
+# A plugin that comes with a package we need, but no test uses it.
+addopts = ["-p", "no:anyio"]
+xfail_strict = true
+filterwarnings = [
+  "error",
+  # Starlette prefers a newer package for its test client. The one we already have still works.
+  "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
