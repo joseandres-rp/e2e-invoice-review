@@ -13,7 +13,7 @@ Read `docs/client-brief.md` and `docs/architecture.md` before changing the proje
 - Frontend: Vite, React, TypeScript strict, Tailwind CSS, shadcn/ui on Base UI, pnpm.
 - Hosting: Azure Container Apps, one container for the screens and the API. A static public welcome page on GitHub Pages.
 - Infrastructure: Bicep and GitHub Actions pipelines. Read `infrastructure/AGENTS.md` before changing it. Its pipeline rules also apply to `app-check.yml`, `app-deploy.yml`, and `welcome-deploy.yml`.
-- Verification: Ruff for the backend; TypeScript, ESLint, and a production build for the frontend; a manual browser walkthrough for the complete flow.
+- Verification: Ruff and pytest for the backend; TypeScript, ESLint, and a production build for the frontend; a manual browser walkthrough for the complete flow.
 
 ## Layout
 
@@ -70,9 +70,12 @@ Keep this overview and the layouts in the other `AGENTS.md` files up to date whe
 
 ## Verification policy
 
-- Do not add automated test suites, `tests/` directories, or `*.test.*` files.
-- Keep verification proportional: lint the backend, type-check/lint/build the frontend, and manually walk through the user story in the browser. Processing the samples makes paid Azure calls, so ask first.
-- Keep deterministic business rules and provider boundaries explicit and easy to inspect even though they are not backed by a committed unit-test suite.
+- Unit tests in `backend/tests/` cover deterministic code: business rules, mapping, the workflow, the API, and how provider answers and errors are handled. Add or change a test together with the rule it protects.
+- A test never calls Azure, reads `.env`, or needs the network. Use small fakes at the provider boundary.
+- A unit test can't show whether an AI answer is good. Never test that with a fake answer.
+- Don't test SQL with a fake database. Queries, such as the one that finds duplicates, are checked in the manual walkthrough.
+- The frontend has no tests. Types, lint, and the build cover it. Ask before adding a test tool.
+- Keep verification proportional: lint and test the backend, type-check/lint/build the frontend, and manually walk through the user story in the browser. Processing the samples makes paid Azure calls, so ask first.
 
 ## Secrets and data
 

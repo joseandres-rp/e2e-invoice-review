@@ -52,6 +52,9 @@ jobs:
       - name: Check the backend formatting
         run: uv run --locked --no-sync ruff format --check .
 
+      - name: Test the backend
+        run: uv run --locked --no-sync pytest
+
   frontend:
     name: Check the frontend
     runs-on: ubuntu-latest

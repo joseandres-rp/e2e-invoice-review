@@ -98,7 +98,7 @@ The [Dockerfile](Dockerfile) puts the screens and the API in one image that list
 
 ## Release
 
-- **App check** runs on every pull request. It lints both parts, builds the welcome page and the image, and starts the image.
+- **App check** runs on every pull request. It lints both parts, tests the backend, builds the welcome page and the image, and starts the image.
 - **App deploy** runs when the app changes on `main`, or by hand. It publishes the image, named after the commit, and waits. After you approve it under **Actions**, it publishes the agents that changed and releases the image to Azure, for the app and for the job that deletes old documents every night. The previous version stays online until the new one is ready.
 - **Infrastructure check** and **Infrastructure deploy** do the same for the Bicep files. See [the infrastructure page](infrastructure/README.md#pipelines).
 
@@ -123,6 +123,7 @@ The pull request pipeline runs these too:
 cd backend
 uv run --locked --no-sync ruff check .
 uv run --locked --no-sync ruff format --check .
+uv run --locked --no-sync pytest
 
 cd ../frontend
 pnpm run lint
